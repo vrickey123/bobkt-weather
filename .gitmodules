@@ -1,0 +1,3 @@
+[submodule "agents/skills/bobkt-compose-agent-skills"]
+	path = agents/skills/bobkt-compose-agent-skills
+	url = https://github.com/vrickey123/bobkt-compose-agent-skills.git
