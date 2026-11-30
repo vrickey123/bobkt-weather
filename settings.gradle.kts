@@ -1,3 +1,5 @@
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
 pluginManagement {
     repositories {
         google {
@@ -24,4 +26,13 @@ dependencyResolutionManagement {
 
 rootProject.name = "bobkt-weather"
 include(":app")
- 
+
+include(":core:utils")
+include(":core:network")
+include(":core:database")
+include(":core:outbox-dispatcher")
+include(":core:ui")
+include(":core:designsystem")
+include(":feature:weather-api")
+include(":feature:weather-data")
+include(":feature:weather-list")
