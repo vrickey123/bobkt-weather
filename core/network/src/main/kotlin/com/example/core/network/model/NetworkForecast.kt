@@ -1,8 +1,10 @@
 package com.example.core.network.model
 
+import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+@InternalSerializationApi
 @Serializable
 data class NetworkForecast(
     val latitude: Double,
@@ -11,6 +13,7 @@ data class NetworkForecast(
     val hourly: NetworkHourlyWeather
 )
 
+@InternalSerializationApi
 @Serializable
 data class NetworkCurrentWeather(
     @SerialName("temperature_2m") val temperature2m: Double,
@@ -19,6 +22,7 @@ data class NetworkCurrentWeather(
     val precipitation: Double
 )
 
+@InternalSerializationApi
 @Serializable
 data class NetworkHourlyWeather(
     val time: List<String>,
