@@ -67,6 +67,15 @@ class RetrofitRemoteDataSourceTest {
                 "weather_code": [3],
                 "precipitation": [0.0],
                 "wind_speed_10m": [18.5]
+              },
+              "daily": {
+                "time": ["2026-11-30"],
+                "weather_code": [3],
+                "temperature_2m_max": [12.0],
+                "temperature_2m_min": [4.0],
+                "precipitation_sum": [0.0],
+                "precipitation_probability_max": [20],
+                "precipitation_hours": [0.0]
               }
             }
         """.trimIndent()
@@ -82,8 +91,15 @@ class RetrofitRemoteDataSourceTest {
         val recordedRequest = mockWebServer.takeRequest()
         assertEquals("GET", recordedRequest.method)
         assertNotNull(recordedRequest.path)
+        assertEquals(
+            "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,precipitation_hours",
+            recordedRequest.requestUrl?.queryParameter("daily")
+        )
+        assertEquals("America/New_York", recordedRequest.requestUrl?.queryParameter("timezone"))
         assertEquals(40.7143, forecast.latitude, 0.001)
         assertEquals(-74.006, forecast.longitude, 0.001)
         assertEquals(8.0, forecast.current.temperature2m, 0.1)
+        assertEquals(1, forecast.daily?.time?.size)
+        assertEquals(12.0, forecast.daily!!.temperature2mMax[0], 0.1)
     }
 }

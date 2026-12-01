@@ -13,8 +13,10 @@ private interface RetrofitApi {
     suspend fun getForecast(
         @Query("latitude") lat: Double,
         @Query("longitude") long: Double,
+        @Query("daily") daily: String = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,precipitation_hours",
         @Query("hourly") hourly: String = "temperature_2m,weather_code,precipitation,wind_speed_10m",
-        @Query("current") current: String = "temperature_2m,precipitation,weather_code,wind_speed_10m"
+        @Query("current") current: String = "temperature_2m,precipitation,weather_code,wind_speed_10m",
+        @Query("timezone") timezone: String = "America/New_York"
     ): NetworkForecast
 }
 

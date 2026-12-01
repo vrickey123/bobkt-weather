@@ -3,9 +3,13 @@ package com.vrickey123.bobkt_weather.feature.weather.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vrickey123.bobkt_weather.core.design_system.theme.AppTheme
 import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
+import com.vrickey123.bobkt_weather.feature.weather.api.model.DayWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.model.HourWeather
 import com.vrickey123.bobkt_weather.feature.weather.list.R
@@ -43,11 +47,22 @@ class WeatherListScreenComposeTest {
         hourly = listOf(
             HourWeather(timeMillis = hour00, temperature = 8.4, weatherCode = 3, precipitation = 0.0, windSpeed = 10.0)
         ),
+        daily = listOf(
+            DayWeather(
+                timeMillis = hour00,
+                weatherCode = 3,
+                temperatureMax = 12.0,
+                temperatureMin = 4.0,
+                precipitationSum = 0.0,
+                precipitationProbabilityMax = 20,
+                precipitationHours = 0.0
+            )
+        ),
         fetchedAtMillis = referenceTimestamp
     )
 
     @Test
-    fun weatherListScreen_liveState_displaysLocationNameTemperatureWindAndHourlyForecast() {
+    fun weatherListScreen_liveState_displaysLocationNameTemperatureWindAndForecastSections() {
         composeTestRule.setContent {
             AppTheme {
                 WeatherListScreen(
@@ -60,6 +75,11 @@ class WeatherListScreenComposeTest {
         composeTestRule.onNodeWithText("5.4°C").assertIsDisplayed()
         composeTestRule.onNodeWithText("Wind: 8.9 km/h").assertIsDisplayed()
         composeTestRule.onNodeWithText("Hourly Forecast").assertIsDisplayed()
+        composeTestRule.onRoot().performTouchInput { swipeUp() }
+        composeTestRule.onNodeWithText("Daily Forecast").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Overcast").assertIsDisplayed()
+        composeTestRule.onNodeWithText("12.0° / 4.0°C").assertIsDisplayed()
+        composeTestRule.onNodeWithText("20% • 0.0 mm").assertIsDisplayed()
     }
 
     @Test

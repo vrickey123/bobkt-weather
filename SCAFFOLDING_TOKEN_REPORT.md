@@ -117,6 +117,23 @@ Below is the isolated token and cost footprint (measured directly from `PLANNER_
 
 ---
 
+## Single Component Focus: Daily Forecast Feature Token Footprint
+
+Below is the isolated token and cost footprint (measured directly from `PLANNER_RESPONSE` entries in the session transcript across `step_index` `0–164`) required to implement the Open-Meteo `daily` forecast feature end-to-end (`NetworkForecast`, `RetrofitRemoteDataSource`, `DayWeather`, `WeatherMapper`, `DailyWeatherRow`, `WeatherListScreen`, `HourlyForecastRow`/`DailyForecastRow` extraction, `Arrangement.spacedBy(32.dp)` refactor, and unit/`androidTest` updates):
+
+| Metric Dimension | Measurement | Description / Notes |
+| :--- | :---: | :--- |
+| **Prompts Required** | **4 prompts** | Initial Daily Forecast (`0–136`, 39 turns) + `HourForecastRow`/`DailyForecastRow` extraction (`137–145`, 4 turns) + rename to `HourlyForecastRow` (`146–153`, 4 turns) + `Arrangement.spacedBy(32.dp)` (`154–164`, 5 turns); **52 planner turns**, **107 tool calls** (`43` `read_file`, `33` `edit_file`, `21` `run_command`, `6` `update_steps`, `3` `write_file`, `1` `ask_question`) |
+| **Uncached Input / Context Tokens** | **211,219 tokens** | `171,214` initial + `14,770` extraction + `11,485` rename + `13,750` `spacedBy` refactor |
+| **Cached Context Read Tokens** | **5,189,171 tokens** | `3,271,684` + `555,431` + `591,521` + `770,535` prefix cache hits across the 52 planner turns (`15,997` → `160,750` context window) |
+| **Output / Code & Reasoning Tokens** | **40,101 tokens** | `35,023` initial + `2,702` extraction + `775` rename + `1,601` `spacedBy` (Kotlin code, tests, tool calls, and reasoning) |
+| **Incremental Phase Tokens (Uncached In + Out)** | **251,320 tokens** | `211,219` uncached input + `40,101` output *(or `206,237` tokens for initial Daily Forecast prompt `0–136` alone)* |
+| **Grand Total Tokens (Incl. Cache Reads)** | **5,440,491 tokens** | `5,400,390` total input (`211,219 + 5,189,171`) + `40,101` output |
+| **Estimated USD Cost (Uncached + Output)** | **~$1.2352 USD** | Calculated at baseline rates: `(211.219k × $3.00/M) + (40.101k × $15.00/M)` *(excludes prefix cache-read fees; `~$1.0390 USD` for initial prompt `0–136` alone)* |
+| **Verification & Build Status** | **PASSED** | `./gradlew test testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug` + `:feature:weather-list:testDebugUnitTest :feature:weather-list:compileDebugAndroidTestKotlin :app:assembleDebug` (`0` unit test failures; `androidTest` compiled cleanly) |
+
+---
+
 ## Prompt & Turn Interaction Metrics
 
 The complete skill enhancement, Weather Project scaffolding, and **unit test generation** workflow was executed across **31 user prompts** and **31 main agent turns** (plus 1 sub-agent delegation turn containing ~12 internal tool actions).

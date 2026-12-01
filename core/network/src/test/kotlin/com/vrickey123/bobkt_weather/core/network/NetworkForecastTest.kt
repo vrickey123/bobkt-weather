@@ -34,6 +34,15 @@ class NetworkForecastTest {
                 "weather_code": [3, 3],
                 "precipitation": [0.0, 0.0],
                 "wind_speed_10m": [18.5, 19.2]
+              },
+              "daily": {
+                "time": ["2026-11-30", "2026-12-01"],
+                "weather_code": [3, 61],
+                "temperature_2m_max": [12.0, 9.5],
+                "temperature_2m_min": [4.0, 3.2],
+                "precipitation_sum": [0.0, 6.4],
+                "precipitation_probability_max": [20, 80],
+                "precipitation_hours": [0.0, 4.0]
               }
             }
         """.trimIndent()
@@ -49,5 +58,13 @@ class NetworkForecastTest {
         assertEquals(2, forecast.hourly.time.size)
         assertEquals("2026-11-30T00:00", forecast.hourly.time[0])
         assertEquals(9.4, forecast.hourly.temperature2m[0], 0.1)
+        assertNotNull(forecast.daily)
+        assertEquals(2, forecast.daily!!.time.size)
+        assertEquals("2026-11-30", forecast.daily!!.time[0])
+        assertEquals(12.0, forecast.daily!!.temperature2mMax[0], 0.1)
+        assertEquals(4.0, forecast.daily!!.temperature2mMin[0], 0.1)
+        assertEquals(80, forecast.daily!!.precipitationProbabilityMax[1])
+        assertEquals(6.4, forecast.daily!!.precipitationSum[1], 0.1)
+        assertEquals(4.0, forecast.daily!!.precipitationHours[1], 0.1)
     }
 }

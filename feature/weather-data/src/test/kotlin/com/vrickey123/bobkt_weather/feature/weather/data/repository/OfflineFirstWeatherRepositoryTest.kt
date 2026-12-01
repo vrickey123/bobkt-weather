@@ -7,6 +7,7 @@ import com.vrickey123.bobkt_weather.core.database.entity.ForecastEntity
 import com.vrickey123.bobkt_weather.core.database.entity.OutboxActionEntity
 import com.vrickey123.bobkt_weather.core.network.client.RemoteDataSource
 import com.vrickey123.bobkt_weather.core.network.model.NetworkCurrentWeather
+import com.vrickey123.bobkt_weather.core.network.model.NetworkDailyWeather
 import com.vrickey123.bobkt_weather.core.network.model.NetworkForecast
 import com.vrickey123.bobkt_weather.core.network.model.NetworkHourlyWeather
 import com.vrickey123.bobkt_weather.core.outbox.OutboxDispatcher
@@ -82,6 +83,15 @@ class OfflineFirstWeatherRepositoryTest {
                     weatherCode = listOf(3),
                     precipitation = listOf(0.0),
                     windSpeed10m = listOf(18.5)
+                ),
+                daily = NetworkDailyWeather(
+                    time = listOf("2026-11-30"),
+                    weatherCode = listOf(3),
+                    temperature2mMax = listOf(12.0),
+                    temperature2mMin = listOf(4.0),
+                    precipitationSum = listOf(0.0),
+                    precipitationProbabilityMax = listOf(20),
+                    precipitationHours = listOf(0.0)
                 )
             )
         }
@@ -109,6 +119,8 @@ class OfflineFirstWeatherRepositoryTest {
         assertNotNull(forecast)
         assertEquals("New York", forecast.locationName)
         assertEquals(8.0, forecast.current.temperature, 0.1)
+        assertEquals(1, forecast.daily.size)
+        assertEquals(12.0, forecast.daily[0].temperatureMax, 0.1)
     }
 
     @Test

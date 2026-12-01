@@ -10,7 +10,8 @@ data class NetworkForecast(
     val latitude: Double,
     val longitude: Double,
     val current: NetworkCurrentWeather,
-    val hourly: NetworkHourlyWeather
+    val hourly: NetworkHourlyWeather,
+    val daily: NetworkDailyWeather? = null
 )
 
 @InternalSerializationApi
@@ -30,4 +31,16 @@ data class NetworkHourlyWeather(
     @SerialName("weather_code") val weatherCode: List<Int>,
     val precipitation: List<Double>,
     @SerialName("wind_speed_10m") val windSpeed10m: List<Double>
+)
+
+@InternalSerializationApi
+@Serializable
+data class NetworkDailyWeather(
+    val time: List<String>,
+    @SerialName("weather_code") val weatherCode: List<Int>,
+    @SerialName("temperature_2m_max") val temperature2mMax: List<Double>,
+    @SerialName("temperature_2m_min") val temperature2mMin: List<Double>,
+    @SerialName("precipitation_sum") val precipitationSum: List<Double>,
+    @SerialName("precipitation_probability_max") val precipitationProbabilityMax: List<Int>,
+    @SerialName("precipitation_hours") val precipitationHours: List<Double>
 )
