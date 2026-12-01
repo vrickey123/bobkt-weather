@@ -17,8 +17,10 @@ dependencies {
     implementation(projects.feature.weatherApi)
     implementation(projects.core.database)
     implementation(projects.core.network)
+    implementation(projects.core.utils)
     implementation(projects.core.outboxDispatcher)
 
+    implementation(libs.retrofit)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
 

@@ -2,8 +2,11 @@ package com.vrickey123.bobkt_weather.feature.weather.data.repository
 
 import com.vrickey123.bobkt_weather.core.database.dao.ForecastDao
 import com.vrickey123.bobkt_weather.core.network.client.RemoteDataSource
+import com.vrickey123.bobkt_weather.core.network.util.safeNetworkCall
+import com.vrickey123.bobkt_weather.core.utils.DataError
+import com.vrickey123.bobkt_weather.core.utils.Result
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
-import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeathersRepository
+import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
 import com.vrickey123.bobkt_weather.feature.weather.data.mapper.toDomain
 import com.vrickey123.bobkt_weather.feature.weather.data.mapper.toEntity
 import kotlinx.coroutines.CoroutineScope
@@ -11,8 +14,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
@@ -22,47 +27,45 @@ import javax.inject.Inject
 class OfflineFirstWeatherRepository @Inject constructor(
     private val forecastDao: ForecastDao,
     private val remoteDataSource: RemoteDataSource
-) : WeathersRepository {
+) : WeatherRepository {
 
     private val locationKey = "nyc"
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // L1 in-memory StateFlow: hot mirror of L2 Room cache for <100ms cold start
-    private val l1 = MutableStateFlow<Forecast?>(null)
+    private val l1 = MutableStateFlow<Result<Forecast, DataError.Local>?>(null)
 
     init {
         // Room's reactive L2 Flow continuously hydrates the L1 in-memory mirror
         forecastDao.get(locationKey)
-            .onEach { entity ->
+            .map { entity ->
                 if (entity != null) {
-                    try {
-                        l1.value = entity.toDomain()
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
+                    Result.Success(entity.toDomain())
+                } else {
+                    Result.Error(DataError.Local.NOT_FOUND)
                 }
             }
+            .catch { emit(Result.Error(DataError.Local.CORRUPTED)) }
+            .onEach { result -> l1.value = result }
             .launchIn(repositoryScope)
     }
 
-    override fun observeForecast(latitude: Double, longitude: Double): Flow<Forecast> {
+    override fun observeForecast(latitude: Double, longitude: Double): Flow<Result<Forecast, DataError.Local>> {
         return l1.filterNotNull().onStart {
-            refresh(latitude, longitude)
+            refreshForecast(latitude, longitude)
         }
     }
 
     @OptIn(InternalSerializationApi::class)
-    suspend fun refresh(latitude: Double = 40.7143, longitude: Double = -74.006) = withContext(Dispatchers.IO) {
-        try {
-            val fresh = remoteDataSource.getForecast(latitude, longitude)
-
-            // Map Network item -> Local Room Entity using toEntity() mapper
-            val entity = fresh.toEntity(locationKey = locationKey, locationName = "New York")
-
-            // Write to L2 Room database; L1 automatically hydrates via reactive observer
-            forecastDao.upsert(entity)
-        } catch (e: Exception) {
-            e.printStackTrace()
+    override suspend fun refreshForecast(latitude: Double, longitude: Double): Result<Unit, DataError.Network> = withContext(Dispatchers.IO) {
+        val response = safeNetworkCall { remoteDataSource.getForecast(latitude, longitude) }
+        when (response) {
+            is Result.Success -> {
+                val entity = response.data.toEntity(locationKey = locationKey, locationName = "New York")
+                forecastDao.upsert(entity)
+                Result.Success(Unit)
+            }
+            is Result.Error -> Result.Error(response.error)
         }
     }
 }

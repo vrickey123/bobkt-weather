@@ -1,6 +1,6 @@
 package com.vrickey123.bobkt_weather.feature.weather.data.di
 
-import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeathersRepository
+import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
 import com.vrickey123.bobkt_weather.feature.weather.data.repository.OfflineFirstWeatherRepository
 import dagger.Binds
 import dagger.Module
@@ -13,7 +13,7 @@ import javax.inject.Singleton
 abstract class DataModule {
     @Binds
     @Singleton
-    abstract fun bindWeathersRepository(
+    abstract fun bindWeatherRepository(
         impl: OfflineFirstWeatherRepository
-    ): WeathersRepository
+    ): WeatherRepository
 }

@@ -1,14 +1,16 @@
 package com.vrickey123.bobkt_weather.feature.weather.api.usecase
 
+import com.vrickey123.bobkt_weather.core.utils.DataError
+import com.vrickey123.bobkt_weather.core.utils.Result
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
-import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeathersRepository
+import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class ObserveForecastUseCase @Inject constructor(
-    private val weathersRepository: WeathersRepository
+    private val weatherRepository: WeatherRepository
 ) {
-    operator fun invoke(latitude: Double = 40.7143, longitude: Double = -74.006): Flow<Forecast> {
-        return weathersRepository.observeForecast(latitude, longitude)
+    operator fun invoke(latitude: Double = 40.7143, longitude: Double = -74.006): Flow<Result<Forecast, DataError.Local>> {
+        return weatherRepository.observeForecast(latitude, longitude)
     }
 }

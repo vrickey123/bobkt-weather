@@ -2,12 +2,13 @@ package com.vrickey123.bobkt_weather.feature.weather.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vrickey123.bobkt_weather.core.utils.DataError
+import com.vrickey123.bobkt_weather.core.utils.Result
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -24,10 +25,12 @@ class WeatherListViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<WeatherUiState> = observeForecastUseCase()
-        .map<Forecast, WeatherUiState> { forecast ->
-            WeatherUiState.Success(forecast = forecast)
+        .map { result ->
+            when (result) {
+                is Result.Success -> WeatherUiState.Success(forecast = result.data)
+                is Result.Error -> WeatherUiState.Error(result.error.toString())
+            }
         }
-        .catch { emit(WeatherUiState.Error(it.message ?: "Unknown error")) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
