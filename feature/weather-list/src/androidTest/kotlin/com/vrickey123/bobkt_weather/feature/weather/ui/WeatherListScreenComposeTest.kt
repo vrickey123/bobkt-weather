@@ -4,7 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.vrickey123.bobkt_weather.core.designsystem.theme.AppTheme
+import com.vrickey123.bobkt_weather.core.design_system.theme.AppTheme
 import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.model.HourWeather

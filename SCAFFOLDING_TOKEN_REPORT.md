@@ -100,6 +100,23 @@ Below is the isolated token and cost footprint (measured directly from the sessi
 
 ---
 
+## Single Component Focus: `AppThemeComposeTest.kt` Token Footprint
+
+Below is the isolated token and cost footprint (measured directly from `PLANNER_RESPONSE` entries in the session transcript across `step_index` `520–574`) required to plan, configure, implement, and verify `AppThemeComposeTest.kt` (Option B with `@VisibleForTesting internal val DarkColorScheme` / `LightColorScheme`, Gradle `androidTest` setup + `AndroidJUnitRunner` fix, and emulator execution):
+
+| Metric Dimension | Measurement | Description / Notes |
+| :--- | :---: | :--- |
+| **Prompts Required** | **2 prompts** | Planning (`step_index` `520–528`, 2 planner turns) + Option B implementation & verification (`step_index` `529–574`, 20 planner turns); **27 tool calls** total (`10` `run_command`, `7` `read_file`, `5` `update_steps`, `4` `edit_file`, `1` `write_file`) |
+| **Uncached Input / Context Tokens** | **107,017 tokens** | `22,352` planning (`521`, `528`) + `84,665` implementation (`530–574`); includes post-compaction context re-warming at `528` (`19,841`) and `530` (`22,896`) after `CHECKPOINT` `527` |
+| **Cached Context Read Tokens** | **1,147,538 tokens** | `507,780` planning + `639,758` implementation prefix cache hits *(excludes `CHECKPOINT` `527`: `4,257` uncached, `510,156` cached, `4,043` out)* |
+| **Output / Code & Reasoning Tokens** | **10,592 tokens** | `3,486` planning (`521`, `528`) + `7,106` implementation (`Theme.kt`, `build.gradle.kts`, `AppThemeComposeTest.kt`, reasoning) |
+| **Incremental Phase Tokens (Uncached In + Out)** | **117,609 tokens** | `107,017` uncached input + `10,592` output *(or `91,771` tokens for execution prompt `529–574` alone)* |
+| **Grand Total Tokens (Incl. Cache Reads)** | **1,265,147 tokens** | `1,254,555` total input (`107,017 + 1,147,538`) + `10,592` output |
+| **Estimated USD Cost (Uncached + Output)** | **~$0.4799 USD** | Calculated at baseline rates: `(107.017k × $3.00/M) + (10.592k × $15.00/M)` *(excludes prefix cache-read fees; `~$0.3606 USD` for execution `529–574` alone)* |
+| **Verification & Build Status** | **PASSED** | `./gradlew :core:designsystem:connectedDebugAndroidTest` on `emulator-5554` (`2 passed, 0 failed`) + `verify_skills.py --gradle` (`164 passed, 0 failed`) |
+
+---
+
 ## Prompt & Turn Interaction Metrics
 
 The complete skill enhancement, Weather Project scaffolding, and **unit test generation** workflow was executed across **31 user prompts** and **31 main agent turns** (plus 1 sub-agent delegation turn containing ~12 internal tool actions).

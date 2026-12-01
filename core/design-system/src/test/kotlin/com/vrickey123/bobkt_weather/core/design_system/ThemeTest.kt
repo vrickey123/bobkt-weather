@@ -1,4 +1,4 @@
-package com.vrickey123.bobkt_weather.core.designsystem
+package com.vrickey123.bobkt_weather.core.design_system
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -28,7 +28,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(projects.feature.weatherApi)
     implementation(projects.core.ui)
-    implementation(projects.core.designsystem)
+    implementation(projects.core.designSystem)
     implementation(projects.core.network)
     implementation(projects.core.utils)
 

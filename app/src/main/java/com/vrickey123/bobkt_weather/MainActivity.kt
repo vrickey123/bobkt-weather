@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
-import com.vrickey123.bobkt_weather.core.designsystem.theme.AppTheme
+import com.vrickey123.bobkt_weather.core.design_system.theme.AppTheme
 import com.vrickey123.bobkt_weather.feature.weather.ui.WeatherListRoute
 import dagger.hilt.android.AndroidEntryPoint
 

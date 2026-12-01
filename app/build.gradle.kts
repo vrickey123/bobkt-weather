@@ -53,7 +53,7 @@ dependencies {
     implementation(project(":feature:weather-data"))
     implementation(project(":core:network"))
     implementation(project(":core:database"))
-    implementation(project(":core:designsystem"))
+    implementation(project(":core:design-system"))
     implementation(project(":core:ui"))
 
     // Hilt DI
