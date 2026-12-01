@@ -8,24 +8,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vrickey123.bobkt_weather.core.ui.card.CurrentWeatherCard
-import com.vrickey123.bobkt_weather.core.ui.component.ErrorState
+import com.vrickey123.bobkt_weather.core.ui.component.EmptyState
 import com.vrickey123.bobkt_weather.core.ui.component.LastUpdatedBody
 import com.vrickey123.bobkt_weather.core.ui.component.LocationHeadline
-import com.vrickey123.bobkt_weather.core.ui.component.OfflineBanner
 import com.vrickey123.bobkt_weather.core.ui.list.HourlyItemUi
 import com.vrickey123.bobkt_weather.core.ui.list.HourlyWeatherRow
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
@@ -43,6 +46,8 @@ fun WeatherListRoute(
     WeatherListScreen(
         uiState = uiState,
         onRefresh = viewModel::onRefresh,
+        onLikeClick = viewModel::onLikeClicked,
+        onSnackbarMessageShown = viewModel::onSnackbarMessageShown,
         modifier = modifier
     )
 }
@@ -52,44 +57,61 @@ fun WeatherListRoute(
 fun WeatherListScreen(
     uiState: WeatherUiState,
     onRefresh: () -> Unit = {},
+    onLikeClick: (String) -> Unit = {},
+    onSnackbarMessageShown: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val isRefreshing = when (uiState) {
-        is WeatherUiState.Loading -> false
-        is WeatherUiState.Success -> uiState.isRefreshing
-        is WeatherUiState.Error -> uiState.isRefreshing
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarMessage = (uiState as? WeatherUiState.Offline)?.snackbarMessage
+    val messageText = snackbarMessage?.let { stringResource(it.messageResId) }
+
+    LaunchedEffect(snackbarMessage?.id) {
+        if (snackbarMessage != null && messageText != null) {
+            snackbarHostState.showSnackbar(messageText)
+            onSnackbarMessageShown(snackbarMessage.id)
+        }
     }
 
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        modifier = modifier.fillMaxSize()
-    ) {
-        when (uiState) {
-            is WeatherUiState.Loading -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                }
-            }
-            is WeatherUiState.Success -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (uiState.syncErrorMessage != null) {
-                        OfflineBanner(message = uiState.syncErrorMessage)
+    val isRefreshing = (uiState as? WeatherUiState.Cached)?.refreshing == true
+
+    Box(modifier = modifier.fillMaxSize()) {
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            when (uiState) {
+                is WeatherUiState.Offline -> WeatherScrollableContent(forecast = uiState.forecast)
+                is WeatherUiState.Live -> WeatherScrollableContent(forecast = uiState.forecast)
+                is WeatherUiState.Cached -> WeatherScrollableContent(forecast = uiState.forecast)
+                is WeatherUiState.Empty -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyState(message = "Pull to refresh for your forecast")
                     }
-                    WeatherContent(forecast = uiState.forecast)
                 }
-            }
-            is WeatherUiState.Error -> {
-                ErrorState(
-                    message = uiState.message,
-                    onRetry = onRefresh
-                )
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
+
+@Composable
+private fun WeatherScrollableContent(forecast: Forecast, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        WeatherContent(forecast = forecast)
     }
 }
 

@@ -8,6 +8,8 @@ import com.vrickey123.bobkt_weather.core.designsystem.theme.AppTheme
 import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.model.HourWeather
+import com.vrickey123.bobkt_weather.feature.weather.list.R
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,48 +47,57 @@ class WeatherListScreenComposeTest {
     )
 
     @Test
-    fun weatherListScreen_successState_displaysLocationNameAndTemperature() {
+    fun weatherListScreen_liveState_displaysLocationNameTemperatureWindAndHourlyForecast() {
         composeTestRule.setContent {
             AppTheme {
                 WeatherListScreen(
-                    uiState = WeatherUiState.Success(forecast = sampleForecast)
+                    uiState = WeatherUiState.Live(forecast = sampleForecast)
                 )
             }
         }
 
-        // Assert Location Headline is displayed
-        composeTestRule
-            .onNodeWithText("New York")
-            .assertIsDisplayed()
-
-        // Assert Current Temperature is displayed
-        composeTestRule
-            .onNodeWithText("5.4°C")
-            .assertIsDisplayed()
-
-        // Assert Wind Speed is displayed
-        composeTestRule
-            .onNodeWithText("Wind: 8.9 km/h")
-            .assertIsDisplayed()
-
-        // Assert Hourly Forecast section header is displayed
-        composeTestRule
-            .onNodeWithText("Hourly Forecast")
-            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("New York").assertIsDisplayed()
+        composeTestRule.onNodeWithText("5.4°C").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Wind: 8.9 km/h").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Hourly Forecast").assertIsDisplayed()
     }
 
     @Test
-    fun weatherListScreen_errorState_displaysErrorMessage() {
+    fun weatherListScreen_offlineState_displaysCachedForecastAndSnackbarAndInvokesShownCallback() {
+        val shownMessageIds = mutableListOf<Long>()
+        val message = UserMessage(id = 99L, messageResId = R.string.offline_reconnect_message)
+
         composeTestRule.setContent {
             AppTheme {
                 WeatherListScreen(
-                    uiState = WeatherUiState.Error("Failed to fetch weather data")
+                    uiState = WeatherUiState.Offline(
+                        forecast = sampleForecast,
+                        snackbarMessage = message
+                    ),
+                    onSnackbarMessageShown = { shownMessageIds.add(it) }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("New York").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Offline. Please reconnect.").assertIsDisplayed()
+        composeTestRule.mainClock.advanceTimeBy(5_000)
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(99L), shownMessageIds)
+    }
+
+    @Test
+    fun weatherListScreen_emptyState_displaysPullToRefreshPrompt() {
+        composeTestRule.setContent {
+            AppTheme {
+                WeatherListScreen(
+                    uiState = WeatherUiState.Empty
                 )
             }
         }
 
         composeTestRule
-            .onNodeWithText("Failed to fetch weather data")
+            .onNodeWithText("Pull to refresh for your forecast")
             .assertIsDisplayed()
     }
 }

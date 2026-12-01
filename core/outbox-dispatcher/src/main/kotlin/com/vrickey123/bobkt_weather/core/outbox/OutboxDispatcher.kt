@@ -7,14 +7,23 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import javax.inject.Singleton
 
-class OutboxDispatcher @Inject constructor(
+interface OutboxDispatcher {
+    fun kick()
+}
+
+class WorkManagerOutboxDispatcher @Inject constructor(
     @ApplicationContext private val context: Context
-) {
-    fun kick() {
+) : OutboxDispatcher {
+    override fun kick() {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
@@ -27,4 +36,14 @@ class OutboxDispatcher @Inject constructor(
         WorkManager.getInstance(context)
             .enqueueUniqueWork("sync", ExistingWorkPolicy.KEEP, work)
     }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object OutboxHiltModule {
+    @Provides
+    @Singleton
+    fun provideOutboxDispatcher(
+        @ApplicationContext context: Context
+    ): OutboxDispatcher = WorkManagerOutboxDispatcher(context)
 }

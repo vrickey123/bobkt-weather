@@ -8,6 +8,8 @@ import com.vrickey123.bobkt_weather.core.network.client.RetrofitRemoteDataSource
 import com.vrickey123.bobkt_weather.core.network.interceptor.AuthTokenInterceptor
 import com.vrickey123.bobkt_weather.core.network.interceptor.RetryInterceptor
 import com.vrickey123.bobkt_weather.core.network.interceptor.TokenAuthenticator
+import com.vrickey123.bobkt_weather.core.network.observer.DefaultNetworkObserver
+import com.vrickey123.bobkt_weather.core.network.observer.NetworkObserver
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -88,4 +90,10 @@ object NetworkHiltModule {
     fun provideRemoteDataSource(
         impl: RetrofitRemoteDataSource,
     ): RemoteDataSource = impl
+
+    @Provides
+    @Singleton
+    fun provideNetworkObserver(
+        @ApplicationContext context: Context,
+    ): NetworkObserver = DefaultNetworkObserver(context)
 }

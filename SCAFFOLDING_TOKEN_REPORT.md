@@ -83,6 +83,23 @@ Below is the isolated token and cost footprint required to create and verify `ko
 
 ---
 
+## Single Component Focus: `bobkt_weather` Pull-to-Refresh & Discriminated `WeatherUiState` Refactoring
+
+Below is the isolated token and cost footprint (measured directly from the session transcript across `step_index` `417–508`) required solely to implement `PullToRefreshPlan.md` in `bobkt_weather` (`FooActionKind`, `PerformFooActionUseCase`, `OfflineFirstWeatherRepository` outbox mutation + `TransactionRunner`, `NetworkObserver` interface, `WeatherListViewModel`, `WeatherListScreen`, `strings.xml`, and unit/UI tests):
+
+| Metric Dimension | Measurement | Description / Notes |
+| :--- | :---: | :--- |
+| **Prompts Required** | **1 prompt** | `"Proceed with PullToRefreshPlan.md"` (20 internal planner turns, 69 tool calls: 26 reads, 17 writes, 11 edits, 9 commands, 6 step updates) |
+| **Uncached Input / Context Tokens** | **87,899 tokens** | Incremental context ingested during the refactor (reads, Gradle logs, diffs) |
+| **Cached Context Read Tokens** | **9,129,146 tokens** | Prefix cache hits across the 20 planner turns (`415,216` → `492,445` context window) |
+| **Output / Code & Reasoning Tokens** | **34,398 tokens** | Generated Kotlin production/test code, tool calls, and reasoning |
+| **Incremental Phase Tokens (Uncached In + Out)** | **122,297 tokens** | `87,899` uncached input + `34,398` output (excluding prefix cache reads) |
+| **Grand Total Tokens (Incl. Cache Reads)** | **9,251,443 tokens** | `9,217,045` total input (`87,899 + 9,129,146`) + `34,398` output |
+| **Estimated USD Cost (Uncached + Output)** | **~$0.7797 USD** | Calculated at baseline rates: `(87.899k × $3.00/M) + (34.398k × $15.00/M)` *(excludes prefix cache-read fees)* |
+| **Verification & Build Status** | **PASSED** | `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug` (`10s`) + `verify_skills.py --gradle` (`164 passed, 0 failed`) |
+
+---
+
 ## Prompt & Turn Interaction Metrics
 
 The complete skill enhancement, Weather Project scaffolding, and **unit test generation** workflow was executed across **31 user prompts** and **31 main agent turns** (plus 1 sub-agent delegation turn containing ~12 internal tool actions).

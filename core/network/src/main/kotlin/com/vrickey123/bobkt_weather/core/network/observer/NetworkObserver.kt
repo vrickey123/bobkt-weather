@@ -12,13 +12,17 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import javax.inject.Inject
 
-class NetworkObserver @Inject constructor(
+interface NetworkObserver {
+    val isOnline: Flow<Boolean>
+}
+
+class DefaultNetworkObserver @Inject constructor(
     @ApplicationContext private val context: Context
-) {
-    private val connectivityManager = 
+) : NetworkObserver {
+    private val connectivityManager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
-    val isOnline: Flow<Boolean> = callbackFlow {
+    override val isOnline: Flow<Boolean> = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 trySend(true)
