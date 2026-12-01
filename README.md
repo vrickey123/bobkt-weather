@@ -35,5 +35,17 @@ project-root/
 ## Reports
 - 📊 **[Scaffolding Token Usage & Efficiency Report](SCAFFOLDING_TOKEN_REPORT.md)**: Token consumption, financial cost analysis, and prompt turn metrics.
 
+### Key Metrics Overview
+
+| Metric Category | Complete Session Measurement | Unconstrained LLM Estimate (Baseline) | Efficiency Factor / Savings |
+| :--- | :---: | :---: | :---: |
+| **User Prompts to Complete** | **31 prompts** *(16 for Tests & Rules)* | **85 – 135 prompts** | **~3.5x faster completion** |
+| **Main Agent Conversation Turns** | **31 turns** | **90 – 140 turns** | **~3.5x fewer turns** |
+| **Estimated Total Cost (USD)** | **~$1.016 USD** | **~$4.520 USD** | **~77.5% Cost Savings** |
+| **Model Generation Tokens** *(Code & Reasoning)* | **~22,950 tokens** | **~160,000 – 255,000 tokens** | **~3x – 5x lower** |
+| **Ingested Context Tokens** *(Logs, Reads, Diffs)* | **~224,000 tokens** | **~900,000 – 1,600,000 tokens** | **~75% Token Savings** |
+| **Gradle Builds & Test Runs Executed** | **21 builds / test passes** | **60 – 90 test iterations** | **~80% fewer build iterations** |
+| **Scaffolded File Count** | **48 files** *(13 test classes)* | **48 files** | **100% Structural Consistency** |
+
 ## License
 Licensed under the Apache License, Version 2.0. See [LICENSE.md](LICENSE.md) for details.
