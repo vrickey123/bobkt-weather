@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.core.database"
+    namespace = "com.vrickey123.bobkt_weather.core.database"
     compileSdk = 35
 
     defaultConfig {

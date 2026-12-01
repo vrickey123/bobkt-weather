@@ -1,7 +1,7 @@
 package com.vrickey123.bobkt_weather.feature.weather.data.repository
 
-import com.example.core.database.dao.ForecastDao
-import com.example.core.network.client.RemoteDataSource
+import com.vrickey123.bobkt_weather.core.database.dao.ForecastDao
+import com.vrickey123.bobkt_weather.core.network.client.RemoteDataSource
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeathersRepository
 import com.vrickey123.bobkt_weather.feature.weather.data.mapper.toDomain

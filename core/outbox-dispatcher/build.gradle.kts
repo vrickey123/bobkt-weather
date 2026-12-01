@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.core.outbox"
+    namespace = "com.vrickey123.bobkt_weather.core.outbox"
     compileSdk = 35
 
     defaultConfig {

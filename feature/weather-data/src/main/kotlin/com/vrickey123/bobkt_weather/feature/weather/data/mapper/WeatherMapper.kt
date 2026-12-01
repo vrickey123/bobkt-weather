@@ -1,7 +1,7 @@
 package com.vrickey123.bobkt_weather.feature.weather.data.mapper
 
-import com.example.core.database.entity.ForecastEntity
-import com.example.core.network.model.NetworkForecast
+import com.vrickey123.bobkt_weather.core.database.entity.ForecastEntity
+import com.vrickey123.bobkt_weather.core.network.model.NetworkForecast
 import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.model.HourWeather

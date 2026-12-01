@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.core.network"
+    namespace = "com.vrickey123.bobkt_weather.core.network"
     compileSdk = 35
 
     defaultConfig {

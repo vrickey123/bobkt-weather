@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.core.designsystem"
+    namespace = "com.vrickey123.bobkt_weather.core.designsystem"
     compileSdk = 35
 
     defaultConfig {
