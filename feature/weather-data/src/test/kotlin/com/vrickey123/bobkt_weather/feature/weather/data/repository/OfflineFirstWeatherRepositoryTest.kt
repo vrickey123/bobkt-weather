@@ -6,10 +6,13 @@ import com.vrickey123.bobkt_weather.core.network.client.RemoteDataSource
 import com.vrickey123.bobkt_weather.core.network.model.NetworkCurrentWeather
 import com.vrickey123.bobkt_weather.core.network.model.NetworkForecast
 import com.vrickey123.bobkt_weather.core.network.model.NetworkHourlyWeather
+import com.vrickey123.bobkt_weather.core.utils.DataError
 import com.vrickey123.bobkt_weather.core.utils.Result
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.InternalSerializationApi
 import org.junit.Assert.assertEquals
@@ -17,6 +20,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class OfflineFirstWeatherRepositoryTest {
 
     private val fakeDao = object : ForecastDao {
@@ -56,17 +60,22 @@ class OfflineFirstWeatherRepositoryTest {
 
     @Test
     fun observeForecast_hydratesL1FromL2AndTriggersNetworkFetch() = runTest {
-        val result = repository.observeForecast(40.7143, -74.006).first()
+        // Collect first two emissions: initially NOT_FOUND, then updated SUCCESS
+        val emissions = repository.observeForecast(40.7143, -74.006).take(2).toList()
 
-        assertTrue(result is Result.Success)
-        val forecast = (result as Result.Success).data
+        assertTrue(emissions[0] is Result.Error)
+        val initialError = emissions[0] as Result.Error
+        assertEquals(DataError.Local.NOT_FOUND, initialError.error)
+
+        assertTrue(emissions[1] is Result.Success)
+        val forecast = (emissions[1] as Result.Success).data
         assertNotNull(forecast)
         assertEquals("New York", forecast.locationName)
         assertEquals(8.0, forecast.current.temperature, 0.1)
     }
 
     @Test
-    fun refreshForecast_returnsForecast() = runTest {
+    fun refreshForecast_returnsResultSuccess() = runTest {
         val result = repository.refreshForecast(40.7143, -74.006)
 
         assertTrue(result is Result.Success)
