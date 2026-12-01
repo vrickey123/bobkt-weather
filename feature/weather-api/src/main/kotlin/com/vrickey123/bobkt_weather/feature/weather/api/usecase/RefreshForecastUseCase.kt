@@ -8,7 +8,7 @@ import javax.inject.Inject
 class RefreshForecastUseCase @Inject constructor(
     private val weatherRepository: WeatherRepository
 ) {
-    suspend operator fun invoke(latitude: Double = 40.7143, longitude: Double = -74.006): Result<Unit, DataError.Network> {
-        return weatherRepository.refreshForecast(latitude, longitude)
+    suspend operator fun invoke(): Result<Unit, DataError.Network> {
+        return weatherRepository.refreshForecast()
     }
 }

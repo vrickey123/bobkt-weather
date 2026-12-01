@@ -28,13 +28,18 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class OfflineFirstWeatherRepositoryTest {
 
-    private val fakeDao = object : ForecastDao {
-        private val state = MutableStateFlow<ForecastEntity?>(null)
+    private var daoGetCallCount = 0
 
-        override fun get(locationKey: String): Flow<ForecastEntity?> = state
+    private val fakeDao = object : ForecastDao {
+        private val stateByKey = mutableMapOf<String, MutableStateFlow<ForecastEntity?>>()
+
+        override fun get(locationKey: String): Flow<ForecastEntity?> {
+            daoGetCallCount++
+            return stateByKey.getOrPut(locationKey) { MutableStateFlow(null) }
+        }
 
         override suspend fun upsert(forecast: ForecastEntity) {
-            state.value = forecast
+            stateByKey.getOrPut(forecast.locationKey) { MutableStateFlow(null) }.value = forecast
         }
     }
 
@@ -107,14 +112,14 @@ class OfflineFirstWeatherRepositoryTest {
 
     @Test
     fun observeForecast_hydratesL1FromL2AndEmitsUpdatedForecastAfterRefresh() = runTest {
-        val initialResult = repository.observeForecast(40.7143, -74.006).first()
+        val initialResult = repository.observeForecast().first()
         assertTrue(initialResult is Result.Error)
         assertEquals(DataError.Local.NOT_FOUND, (initialResult as Result.Error).error)
 
-        val refreshResult = repository.refreshForecast(40.7143, -74.006)
+        val refreshResult = repository.refreshForecast()
         assertTrue(refreshResult is Result.Success)
 
-        val updatedResult = repository.observeForecast(40.7143, -74.006).first { it is Result.Success }
+        val updatedResult = repository.observeForecast().first { it is Result.Success }
         val forecast = (updatedResult as Result.Success).data
         assertNotNull(forecast)
         assertEquals("New York", forecast.locationName)
@@ -124,8 +129,19 @@ class OfflineFirstWeatherRepositoryTest {
     }
 
     @Test
+    fun observeForecast_reusesSingleInitL2SubscriptionAcrossMultipleObservers() = runTest {
+        repository.refreshForecast()
+
+        val firstEmission = repository.observeForecast().first { it is Result.Success }
+        val secondEmission = repository.observeForecast().first { it is Result.Success }
+
+        assertEquals(firstEmission, secondEmission)
+        assertEquals(1, daoGetCallCount)
+    }
+
+    @Test
     fun refreshForecast_returnsResultSuccess() = runTest {
-        val result = repository.refreshForecast(40.7143, -74.006)
+        val result = repository.refreshForecast()
 
         assertTrue(result is Result.Success)
     }
@@ -139,5 +155,23 @@ class OfflineFirstWeatherRepositoryTest {
         assertEquals("nyc", fakeOutboxDao.inserted[0].itemId)
         assertEquals("LIKE", fakeOutboxDao.inserted[0].kind)
         assertEquals(1, fakeOutboxDispatcher.kickCount)
+    }
+
+    @Test
+    fun observeForecast_whenPayloadJsonIsCorrupted_emitsLocalCorruptedError() = runTest {
+        fakeDao.upsert(
+            ForecastEntity(
+                locationKey = "nyc",
+                payloadJson = "{not-valid-json",
+                fetchedAt = 1_000L
+            )
+        )
+
+        val result = repository.observeForecast().first {
+            it is Result.Error && it.error == DataError.Local.CORRUPTED
+        }
+
+        assertTrue(result is Result.Error)
+        assertEquals(DataError.Local.CORRUPTED, (result as Result.Error).error)
     }
 }

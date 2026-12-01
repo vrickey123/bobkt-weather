@@ -9,6 +9,7 @@ import com.vrickey123.bobkt_weather.core.network.util.safeNetworkCall
 import com.vrickey123.bobkt_weather.core.outbox.OutboxDispatcher
 import com.vrickey123.bobkt_weather.core.utils.DataError
 import com.vrickey123.bobkt_weather.core.utils.Result
+import com.vrickey123.bobkt_weather.feature.weather.api.model.Coordinates
 import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
@@ -38,15 +39,14 @@ class OfflineFirstWeatherRepository @Inject constructor(
     private val outboxDispatcher: OutboxDispatcher
 ) : WeatherRepository {
 
-    private val locationKey = "nyc"
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // L1 in-memory StateFlow: hot mirror of L2 Room cache for <100ms cold start
     private val l1 = MutableStateFlow<Result<Forecast, DataError.Local>?>(null)
 
     init {
-        // Room's reactive L2 Flow continuously hydrates the L1 in-memory mirror
-        forecastDao.get(locationKey)
+        // Room's reactive Flow continuously hydrates the L1 in-memory mirror
+        forecastDao.get(DEFAULT_COORDINATES.locationKey)
             .map { entity ->
                 if (entity != null) {
                     Result.Success(entity.toDomain())
@@ -59,17 +59,24 @@ class OfflineFirstWeatherRepository @Inject constructor(
             .launchIn(repositoryScope)
     }
 
-    override fun observeForecast(latitude: Double, longitude: Double): Flow<Result<Forecast, DataError.Local>> {
-        return l1.filterNotNull()
-    }
+    override fun observeForecast(): Flow<Result<Forecast, DataError.Local>> =
+        l1.filterNotNull()
 
     @OptIn(InternalSerializationApi::class)
-    override suspend fun refreshForecast(latitude: Double, longitude: Double): Result<Unit, DataError.Network> =
+    override suspend fun refreshForecast(): Result<Unit, DataError.Network> =
         withContext(Dispatchers.IO) {
-            val response = safeNetworkCall { remoteDataSource.getForecast(latitude, longitude) }
+            val response = safeNetworkCall {
+                remoteDataSource.getForecast(
+                    DEFAULT_COORDINATES.latitude,
+                    DEFAULT_COORDINATES.longitude
+                )
+            }
             when (response) {
                 is Result.Success -> {
-                    val entity = response.data.toEntity(locationKey = locationKey, locationName = "New York")
+                    val entity = response.data.toEntity(
+                        locationKey = DEFAULT_COORDINATES.locationKey,
+                        locationName = "New York"
+                    )
                     forecastDao.upsert(entity)
                     Result.Success(Unit)
                 }
@@ -101,5 +108,23 @@ class OfflineFirstWeatherRepository @Inject constructor(
         } catch (t: Throwable) {
             Result.Error(DataError.Network.UNKNOWN)
         }
+    }
+
+
+    companion object {
+        /**
+         * TODO: Support forecasts for any location.
+         * For a sample app highlighting architecture, a single hard-coded location is acceptable.
+         * For a real app with dynamic locations:
+         *  - l1 can be `val l1 = MutableStateFlow<Result<Map<String, Forecast>, DataError.Local>?>(null)`
+         *  to hold `Map` of users Forecasts for their favorite locations.
+         *  - Persist current `locationKey: String = longitude + latidue` in User Preferences
+         *  - `ObserveForecastUseCase.invoke(coordinates: Coordinates)`
+         * */
+        private val DEFAULT_COORDINATES = Coordinates(
+            latitude = 40.7143,
+            longitude = -74.006,
+            locationKey = "nyc"
+        )
     }
 }

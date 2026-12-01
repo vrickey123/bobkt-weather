@@ -19,10 +19,10 @@ class PerformFooActionUseCaseTest {
     private var nextActionResult: Result<Unit, DataError.Network> = Result.Success(Unit)
 
     private val fakeRepository = object : WeatherRepository {
-        override fun observeForecast(latitude: Double, longitude: Double): Flow<Result<Forecast, DataError.Local>> =
+        override fun observeForecast(): Flow<Result<Forecast, DataError.Local>> =
             emptyFlow()
 
-        override suspend fun refreshForecast(latitude: Double, longitude: Double): Result<Unit, DataError.Network> =
+        override suspend fun refreshForecast(): Result<Unit, DataError.Network> =
             Result.Success(Unit)
 
         override suspend fun performAction(

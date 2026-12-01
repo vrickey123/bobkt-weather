@@ -7,7 +7,7 @@ import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
-import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
+import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastStaleWhileRevalidateUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.PerformFooActionUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.RefreshForecastUseCase
 import com.vrickey123.bobkt_weather.feature.weather.list.R
@@ -198,11 +198,38 @@ class WeatherListViewModelTest {
         assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
     }
 
+    @Test
+    fun uiState_whenOfflineWithStaleCache_skipsRefreshUntilOnline() = runTest {
+        var refreshCount = 0
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast)),
+            onRefresh = {
+                refreshCount++
+                Result.Success(Unit)
+            }
+        )
+        val networkObserver = FakeNetworkObserver(initiallyOnline = false)
+        val viewModel = createViewModel(fakeRepo, networkObserver)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        val initialState = viewModel.uiState.value
+        assertTrue(initialState is WeatherUiState.Offline)
+        assertEquals(sampleForecast, (initialState as WeatherUiState.Offline).forecast)
+        assertEquals(0, refreshCount)
+
+        networkObserver.setOnline(true)
+        assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
+        assertEquals(1, refreshCount)
+    }
+
     private fun createViewModel(
         repo: FakeWeatherRepository,
         networkObserver: NetworkObserver
     ): WeatherListViewModel = WeatherListViewModel(
-        observeForecastUseCase = ObserveForecastUseCase(repo),
+        observeForecastUseCase = ObserveForecastStaleWhileRevalidateUseCase(repo),
         refreshForecastUseCase = RefreshForecastUseCase(repo),
         performFooActionUseCase = PerformFooActionUseCase(repo),
         networkObserver = networkObserver
@@ -216,10 +243,10 @@ class WeatherListViewModelTest {
 
         val performedActions = mutableListOf<Triple<String, FooActionKind, String?>>()
 
-        override fun observeForecast(latitude: Double, longitude: Double): Flow<Result<Forecast, DataError.Local>> =
+        override fun observeForecast(): Flow<Result<Forecast, DataError.Local>> =
             observeFlow
 
-        override suspend fun refreshForecast(latitude: Double, longitude: Double): Result<Unit, DataError.Network> =
+        override suspend fun refreshForecast(): Result<Unit, DataError.Network> =
             onRefresh()
 
         override suspend fun performAction(
