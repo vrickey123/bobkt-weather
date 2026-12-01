@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.InternalSerializationApi
 import javax.inject.Inject
 
-class OfflineFirstWeathersRepository @Inject constructor(
+class OfflineFirstWeatherRepository @Inject constructor(
     private val forecastDao: ForecastDao,
     private val remoteDataSource: RemoteDataSource
 ) : WeathersRepository {

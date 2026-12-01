@@ -117,7 +117,7 @@ bobkt-weather/
 │   └── outbox-dispatcher/                # WorkManager sync workers
 └── feature/
     ├── weather-api/                      # Pure Kotlin Forecast, CurrentWeather, HourWeather domain models
-    ├── weather-data/                     # OfflineFirstWeathersRepository (stale-while-revalidate)
+    ├── weather-data/                     # OfflineFirstWeatherRepository (stale-while-revalidate)
     └── weather-list/                     # Jetpack Compose WeatherListScreen & WeatherListViewModel
 ```
 
