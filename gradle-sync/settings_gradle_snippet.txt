@@ -1,0 +1,41 @@
+// At the top of settings.gradle.kts:
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "App"
+include(":app")
+
+// Core Platform Modules
+include(":core:model")
+include(":core:utils")
+include(":core:network")
+include(":core:database")
+include(":core:outbox-dispatcher")
+include(":core:ui")
+include(":core:design-system")
+
+// Feature Modules
+include(":feature:weather-api")
+include(":feature:weather-data")
+include(":feature:weather-list")
+include(":feature:weather-detail")

@@ -1,0 +1,5 @@
+# Kotlin & AGP compatibility configuration
+# Suppress JVM target compatibility validation errors when Gradle daemon runs on Java 25+
+kotlin.jvm.target.validation.mode=warning
+# Allow KSP and annotation processors to configure Kotlin sourceSets in AGP 9.x+
+android.disallowKotlinSourceSets=false
