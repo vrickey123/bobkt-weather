@@ -23,3 +23,10 @@ sealed interface DataError : RootError {
         CORRUPTED
     }
 }
+
+sealed interface AuthError : RootError {
+    enum class Registration : AuthError {
+        EMAIL_TAKEN,
+        PASSWORD_TOO_WEAK
+    }
+}

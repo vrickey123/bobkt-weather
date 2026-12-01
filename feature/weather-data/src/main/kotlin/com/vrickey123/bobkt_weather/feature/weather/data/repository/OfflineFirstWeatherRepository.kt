@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.InternalSerializationApi
 import javax.inject.Inject
@@ -51,9 +50,7 @@ class OfflineFirstWeatherRepository @Inject constructor(
     }
 
     override fun observeForecast(latitude: Double, longitude: Double): Flow<Result<Forecast, DataError.Local>> {
-        return l1.filterNotNull().onStart {
-            refreshForecast(latitude, longitude)
-        }
+        return l1.filterNotNull()
     }
 
     @OptIn(InternalSerializationApi::class)

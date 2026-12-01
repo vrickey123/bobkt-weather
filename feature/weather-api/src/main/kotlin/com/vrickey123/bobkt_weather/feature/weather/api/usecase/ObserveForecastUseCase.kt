@@ -16,9 +16,11 @@ class ObserveForecastUseCase @Inject constructor(
         longitude: Double = -74.006,
         isOnline: Boolean = true
     ): Flow<Result<Forecast, DataError.Local>> = flow {
+        var hasRefreshed = false
         weatherRepository.observeForecast(latitude, longitude).collect { cached ->
             emit(cached)
-            if (isOnline) {
+            if (isOnline && !hasRefreshed) {
+                hasRefreshed = true
                 weatherRepository.refreshForecast(latitude, longitude)
             }
         }

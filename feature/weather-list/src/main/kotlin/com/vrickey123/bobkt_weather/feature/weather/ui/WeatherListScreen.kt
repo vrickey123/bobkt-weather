@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -18,8 +22,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vrickey123.bobkt_weather.core.ui.card.CurrentWeatherCard
+import com.vrickey123.bobkt_weather.core.ui.component.ErrorState
 import com.vrickey123.bobkt_weather.core.ui.component.LastUpdatedBody
 import com.vrickey123.bobkt_weather.core.ui.component.LocationHeadline
+import com.vrickey123.bobkt_weather.core.ui.component.OfflineBanner
 import com.vrickey123.bobkt_weather.core.ui.list.HourlyItemUi
 import com.vrickey123.bobkt_weather.core.ui.list.HourlyWeatherRow
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
@@ -36,28 +42,51 @@ fun WeatherListRoute(
 
     WeatherListScreen(
         uiState = uiState,
+        onRefresh = viewModel::onRefresh,
         modifier = modifier
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherListScreen(
     uiState: WeatherUiState,
+    onRefresh: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    val isRefreshing = when (uiState) {
+        is WeatherUiState.Loading -> false
+        is WeatherUiState.Success -> uiState.isRefreshing
+        is WeatherUiState.Error -> uiState.isRefreshing
+    }
+
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize()
+    ) {
         when (uiState) {
             is WeatherUiState.Loading -> {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                Box(modifier = Modifier.fillMaxSize()) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
             }
             is WeatherUiState.Success -> {
-                WeatherContent(forecast = uiState.forecast)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    if (uiState.syncErrorMessage != null) {
+                        OfflineBanner(message = uiState.syncErrorMessage)
+                    }
+                    WeatherContent(forecast = uiState.forecast)
+                }
             }
             is WeatherUiState.Error -> {
-                Text(
-                    text = uiState.message,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center)
+                ErrorState(
+                    message = uiState.message,
+                    onRetry = onRefresh
                 )
             }
         }

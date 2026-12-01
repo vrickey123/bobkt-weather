@@ -19,6 +19,12 @@ class DataErrorTest {
     }
 
     @Test
+    fun rootError_canBeAssignedToAuthError() {
+        val error: RootError = AuthError.Registration.EMAIL_TAKEN
+        assertTrue(error is AuthError.Registration)
+    }
+
+    @Test
     fun resultSuccess_wrapsDataSuccessfully() {
         val successResult = Result.Success("Test Data")
         assertEquals("Test Data", successResult.data)

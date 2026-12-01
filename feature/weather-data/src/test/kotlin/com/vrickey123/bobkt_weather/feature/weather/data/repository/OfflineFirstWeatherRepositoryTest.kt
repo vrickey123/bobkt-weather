@@ -11,8 +11,7 @@ import com.vrickey123.bobkt_weather.core.utils.Result
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.InternalSerializationApi
 import org.junit.Assert.assertEquals
@@ -59,16 +58,16 @@ class OfflineFirstWeatherRepositoryTest {
     private val repository = OfflineFirstWeatherRepository(fakeDao, fakeRemote)
 
     @Test
-    fun observeForecast_hydratesL1FromL2AndTriggersNetworkFetch() = runTest {
-        // Collect first two emissions: initially NOT_FOUND, then updated SUCCESS
-        val emissions = repository.observeForecast(40.7143, -74.006).take(2).toList()
+    fun observeForecast_hydratesL1FromL2AndEmitsUpdatedForecastAfterRefresh() = runTest {
+        val initialResult = repository.observeForecast(40.7143, -74.006).first()
+        assertTrue(initialResult is Result.Error)
+        assertEquals(DataError.Local.NOT_FOUND, (initialResult as Result.Error).error)
 
-        assertTrue(emissions[0] is Result.Error)
-        val initialError = emissions[0] as Result.Error
-        assertEquals(DataError.Local.NOT_FOUND, initialError.error)
+        val refreshResult = repository.refreshForecast(40.7143, -74.006)
+        assertTrue(refreshResult is Result.Success)
 
-        assertTrue(emissions[1] is Result.Success)
-        val forecast = (emissions[1] as Result.Success).data
+        val updatedResult = repository.observeForecast(40.7143, -74.006).first { it is Result.Success }
+        val forecast = (updatedResult as Result.Success).data
         assertNotNull(forecast)
         assertEquals("New York", forecast.locationName)
         assertEquals(8.0, forecast.current.temperature, 0.1)
