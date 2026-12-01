@@ -7,7 +7,7 @@ import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
-import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastStaleWhileRevalidateUseCase
+import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.PerformFooActionUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.RefreshForecastUseCase
 import com.vrickey123.bobkt_weather.feature.weather.list.R
@@ -81,10 +81,14 @@ class WeatherListViewModelTest {
 
     @Test
     fun onRefresh_emitsCachedRefreshingTrue_thenReturnsToLiveInFinally() = runTest {
+        var refreshCalls = 0
         val refreshGate = CompletableDeferred<Result<Unit, DataError.Network>>()
         val fakeRepo = FakeWeatherRepository(
             observeFlow = flowOf(Result.Success(sampleForecast)),
-            onRefresh = { refreshGate.await() }
+            onRefresh = {
+                refreshCalls++
+                if (refreshCalls >= 2) refreshGate.await() else Result.Success(Unit)
+            }
         )
         val viewModel = createViewModel(fakeRepo, FakeNetworkObserver(initiallyOnline = true))
 
@@ -92,6 +96,7 @@ class WeatherListViewModelTest {
             viewModel.uiState.collect()
         }
 
+        assertEquals(1, refreshCalls)
         assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
 
         viewModel.onRefresh()
@@ -199,7 +204,7 @@ class WeatherListViewModelTest {
     }
 
     @Test
-    fun uiState_whenOfflineWithStaleCache_skipsRefreshUntilOnline() = runTest {
+    fun uiState_whenInitiallyOffline_skipsInitialRefresh() = runTest {
         var refreshCount = 0
         val fakeRepo = FakeWeatherRepository(
             observeFlow = flowOf(Result.Success(sampleForecast)),
@@ -222,14 +227,14 @@ class WeatherListViewModelTest {
 
         networkObserver.setOnline(true)
         assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
-        assertEquals(1, refreshCount)
+        assertEquals(0, refreshCount)
     }
 
     private fun createViewModel(
         repo: FakeWeatherRepository,
         networkObserver: NetworkObserver
     ): WeatherListViewModel = WeatherListViewModel(
-        observeForecastUseCase = ObserveForecastStaleWhileRevalidateUseCase(repo),
+        observeForecastUseCase = ObserveForecastUseCase(repo),
         refreshForecastUseCase = RefreshForecastUseCase(repo),
         performFooActionUseCase = PerformFooActionUseCase(repo),
         networkObserver = networkObserver

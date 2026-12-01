@@ -8,21 +8,20 @@ import com.vrickey123.bobkt_weather.core.utils.DataError
 import com.vrickey123.bobkt_weather.core.utils.Result
 import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
-import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastStaleWhileRevalidateUseCase
+import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.PerformFooActionUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.RefreshForecastUseCase
 import com.vrickey123.bobkt_weather.feature.weather.list.R
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,12 +45,13 @@ sealed interface WeatherUiState {
 
 @HiltViewModel
 class WeatherListViewModel @Inject constructor(
-    observeForecastUseCase: ObserveForecastStaleWhileRevalidateUseCase,
+    observeForecastUseCase: ObserveForecastUseCase,
     private val refreshForecastUseCase: RefreshForecastUseCase,
     private val performFooActionUseCase: PerformFooActionUseCase,
-    networkObserver: NetworkObserver
+    private val networkObserver: NetworkObserver
 ) : ViewModel() {
 
+    private var initialRefresh = true
     private val isRefreshing = MutableStateFlow(false)
     private val offlineMessage = MutableStateFlow<UserMessage?>(null)
 
@@ -78,20 +78,14 @@ class WeatherListViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val forecastStream = networkObserver.isOnline
-        .distinctUntilChanged()
-        .flatMapLatest { online ->
-            observeForecastUseCase(isOnline = online)
-        }
-
     /**
      * Hot StateFlow holding the screen state.
-     * SharingStarted.WhileSubscribed(5_000) keeps upstream cold Room Flow active across
-     * rotation/config changes for 5 seconds before cancelling to conserve battery.
+     * Triggers a one-shot initial refresh lazily on first UI subscription via [onStart]
+     * when online, and uses SharingStarted.WhileSubscribed(5_000) to keep upstream Room
+     * collection alive across rotation/config changes for 5 seconds.
      */
     val uiState: StateFlow<WeatherUiState> = combine(
-        forecastStream,
+        observeForecastUseCase(),
         isRefreshing,
         isOffline,
         offlineMessage
@@ -110,11 +104,20 @@ class WeatherListViewModel @Inject constructor(
             }
             is Result.Error -> WeatherUiState.Empty
         }
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = WeatherUiState.Empty
-    )
+    }
+        .onStart {
+            if (initialRefresh) {
+                initialRefresh = false
+                if (networkObserver.isOnline.first()) {
+                    onRefresh()
+                }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = WeatherUiState.Empty
+        )
 
     fun onRefresh() {
         viewModelScope.launch {
