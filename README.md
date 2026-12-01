@@ -2,8 +2,7 @@
 
 <img src="assets/weather-app-screenshot.jpg" width="300" alt="Weather App Screenshot" />
 
-Demo Android Jetpack Compose Weather application built to exercise the clean architecture [bobkt-compose-agent-skills](https://github.com/vrickey123/bobkt-compose-agent-skills)
-towards the goal of reducing architectural drift and token spend; see [Scaffolding Token Usage & Efficiency Report](SCAFFOLDING_TOKEN_REPORT.md).
+An **AI-generated** Android Jetpack Compose Weather app built using **custom clean-architecture agent skills** ([bobkt-compose-agent-skills](https://github.com/vrickey123/bobkt-compose-agent-skills)) to **reduce architectural drift** and **token spend**. See the [Scaffolding Token Usage & Efficiency Report](SCAFFOLDING_TOKEN_REPORT.md) for metrics.
 
 ## Features
 - **Architecture**: 6-layer offline-first clean architecture (`:app`, `:feature:weather-list`, `:feature:weather-data`, `:feature:weather-api`, `:core:network`, `:core:database`, `:core:design-system`, `:core:ui`, `:core:utils`, `:core:outbox-dispatcher`).
@@ -29,12 +28,12 @@ project-root/
 ```
 
 ## Open Source Libraries Used
+- **[bobkt-compose-agent-skills](https://github.com/vrickey123/bobkt-compose-agent-skills)**: Clean-architecture AI agent skill catalog, modular code templates, and scaffolding prompt recipes.
 - **[Open-Meteo](https://github.com/open-meteo/open-meteo)**: Weather forecast REST API providing current, hourly, and daily meteorological data.
 - **[Weather Icons](https://github.com/erikflowers/weather-icons)**: Vector weather icons mapped from WMO weather codes.
 
-## Reports & Documentation
+## Reports
 - 📊 **[Scaffolding Token Usage & Efficiency Report](SCAFFOLDING_TOKEN_REPORT.md)**: Token consumption, financial cost analysis, and prompt turn metrics.
-- 🛠️ **[bobkt-compose-agent-skills Agent Skills & Templates](agents/skills/bobkt-compose-agent-skills/README.md)**: Local skill catalog and scaffolding prompt recipes.
 
 ## License
 Licensed under the Apache License, Version 2.0. See [LICENSE.md](LICENSE.md) for details.
