@@ -2,6 +2,8 @@ package com.vrickey123.bobkt_weather.feature.weather.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -75,9 +77,10 @@ class WeatherListScreenComposeTest {
         composeTestRule.onNodeWithText("5.4°C").assertIsDisplayed()
         composeTestRule.onNodeWithText("Wind: 8.9 km/h").assertIsDisplayed()
         composeTestRule.onNodeWithText("Hourly Forecast").assertIsDisplayed()
+        assertEquals(2, composeTestRule.onAllNodesWithContentDescription("Overcast").fetchSemanticsNodes().size)
         composeTestRule.onRoot().performTouchInput { swipeUp() }
         composeTestRule.onNodeWithText("Daily Forecast").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Overcast").assertIsDisplayed()
+        assertEquals(2, composeTestRule.onAllNodesWithText("Overcast").fetchSemanticsNodes().size)
         composeTestRule.onNodeWithText("12.0° / 4.0°C").assertIsDisplayed()
         composeTestRule.onNodeWithText("20% • 0.0 mm").assertIsDisplayed()
     }

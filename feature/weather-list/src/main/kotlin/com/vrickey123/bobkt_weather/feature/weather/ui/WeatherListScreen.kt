@@ -127,21 +127,28 @@ fun WeatherContent(forecast: Forecast, modifier: Modifier = Modifier) {
     val hourFormatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val dayFormatter = remember { SimpleDateFormat("EEE, MMM d", Locale.getDefault()) }
 
+    val currentCondition = weatherCodeToCondition(forecast.current.weatherCode)
+
     val hourlyDisplayItems = forecast.hourly.map { hour ->
         val timeLabel = hourFormatter.format(Date(hour.timeMillis))
+        val condition = weatherCodeToCondition(hour.weatherCode)
         HourlyItemUi(
             id = "${hour.timeMillis}",
             timeText = timeLabel,
-            temperatureText = "${hour.temperature}°C"
+            temperatureText = "${hour.temperature}°C",
+            iconRes = condition.iconRes,
+            iconContentDescription = condition.description
         )
     }
 
     val dailyDisplayItems = forecast.daily.map { day ->
         val dayLabel = dayFormatter.format(Date(day.timeMillis))
+        val condition = weatherCodeToCondition(day.weatherCode)
         DailyItemUi(
             id = "${day.timeMillis}",
             dayText = dayLabel,
-            conditionText = weatherCodeToDescription(day.weatherCode),
+            conditionText = condition.description,
+            iconRes = condition.iconRes,
             highLowTempText = "${day.temperatureMax}° / ${day.temperatureMin}°C",
             precipitationText = "${day.precipitationProbabilityMax}% • ${day.precipitationSum} mm"
         )
@@ -164,7 +171,9 @@ fun WeatherContent(forecast: Forecast, modifier: Modifier = Modifier) {
         // Card: Current Weather
         CurrentWeatherCard(
             temperatureText = "${forecast.current.temperature}°C",
-            windSpeedText = "Wind: ${forecast.current.windSpeed} km/h"
+            windSpeedText = "Wind: ${forecast.current.windSpeed} km/h",
+            weatherIconRes = currentCondition.iconRes,
+            conditionDescription = currentCondition.description
         )
 
         HourlyForecastRow(hourlyItems = hourlyDisplayItems)
@@ -219,23 +228,6 @@ private fun ForecastSection(
         Spacer(modifier = Modifier.height(16.dp))
         content()
     }
-}
-
-internal fun weatherCodeToDescription(weatherCode: Int): String = when (weatherCode) {
-    0 -> "Clear"
-    1 -> "Mainly Clear"
-    2 -> "Partly Cloudy"
-    3 -> "Overcast"
-    45, 48 -> "Fog"
-    51, 53, 55 -> "Drizzle"
-    56, 57 -> "Freezing Drizzle"
-    61, 63, 65 -> "Rain"
-    66, 67 -> "Freezing Rain"
-    71, 73, 75, 77 -> "Snow"
-    80, 81, 82 -> "Rain Showers"
-    85, 86 -> "Snow Showers"
-    95, 96, 99 -> "Thunderstorm"
-    else -> "Unknown"
 }
 
 @Preview(showBackground = true)

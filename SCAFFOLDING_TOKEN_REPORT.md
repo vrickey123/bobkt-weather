@@ -134,6 +134,23 @@ Below is the isolated token and cost footprint (measured directly from `PLANNER_
 
 ---
 
+## Single Component Focus: Add Weather Icons Feature Token Footprint
+
+Below is the isolated token and cost footprint (measured directly from `PLANNER_RESPONSE` entries in the session transcript across `step_index` `466–511`) required to research `erikflowers/weather-icons`, plan the Vector Drawable approach (`Option A`), import and convert 13 SVG icons into `:core:ui`, update `CurrentWeatherCard`, `HourlyWeatherRow`, and `DailyWeatherRow`, extract `WeatherCodeMapper`, wire icons into `WeatherListScreen`, and update tests:
+
+| Metric Dimension | Measurement | Description / Notes |
+| :--- | :---: | :--- |
+| **Prompts Required** | **2 prompts** | Docs lookup & planning (`466–479`, 4 turns) + Option A Vector Drawables implementation & verification (`480–511`, 9 turns); **13 planner turns**, **31 tool calls** (`6` `read_file`, `6` `edit_file`, `5` `write_file`, `5` `run_command`, `5` `update_steps`, `4` `search_web`) |
+| **Uncached Input / Context Tokens** | **48,824 tokens** | `18,509` planning (`466–479`) + `30,315` implementation (`480–511`) |
+| **Cached Context Read Tokens** | **5,207,926 tokens** | `1,544,051` planning + `3,663,875` implementation prefix cache hits across the 13 planner turns (`382,292` → `419,773` context window) |
+| **Output / Code & Reasoning Tokens** | **16,829 tokens** | `5,057` planning (`466–479`) + `11,772` implementation (`CurrentWeatherCard`, `HourlyWeatherRow`, `DailyWeatherRow`, `WeatherCodeMapper`, `WeatherListScreen`, tests, and reasoning) |
+| **Incremental Phase Tokens (Uncached In + Out)** | **65,653 tokens** | `48,824` uncached input + `16,829` output *(or `42,087` tokens for execution prompt `480–511` alone)* |
+| **Grand Total Tokens (Incl. Cache Reads)** | **5,273,579 tokens** | `5,256,750` total input (`48,824 + 5,207,926`) + `16,829` output |
+| **Estimated USD Cost (Uncached + Output)** | **~$0.3989 USD** | Calculated at baseline rates: `(48.824k × $3.00/M) + (16.829k × $15.00/M)` *(excludes prefix cache-read fees; `~$0.2675 USD` for execution `480–511` alone)* |
+| **Verification & Build Status** | **PASSED** | `./gradlew test testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug --console=plain` (`0` unit test failures, `WeatherCodeMapperTest`: `2 passed, 0 failed`; `androidTest` compiled cleanly) |
+
+---
+
 ## Prompt & Turn Interaction Metrics
 
 The complete skill enhancement, Weather Project scaffolding, and **unit test generation** workflow was executed across **31 user prompts** and **31 main agent turns** (plus 1 sub-agent delegation turn containing ~12 internal tool actions).
