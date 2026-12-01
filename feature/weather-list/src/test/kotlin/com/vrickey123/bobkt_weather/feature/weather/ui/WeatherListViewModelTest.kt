@@ -7,6 +7,7 @@ import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.RefreshForecastUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
@@ -133,5 +134,37 @@ class WeatherListViewModelTest {
         val clearedState = viewModel.uiState.value as WeatherUiState.Success
         assertFalse(clearedState.isRefreshing)
         assertNull(clearedState.syncErrorMessage)
+    }
+
+    @Test
+    fun onRefresh_whenCancelled_resetsRefreshingWithoutSettingSyncError() = runTest {
+        val sampleForecast = Forecast(
+            locationName = "New York",
+            current = CurrentWeather(temperature = 8.0, windSpeed = 21.0, weatherCode = 3),
+            hourly = emptyList(),
+            fetchedAtMillis = 1000L
+        )
+        val fakeRepo = object : WeatherRepository {
+            override fun observeForecast(latitude: Double, longitude: Double): Flow<Result<Forecast, DataError.Local>> =
+                flowOf(Result.Success(sampleForecast))
+
+            override suspend fun refreshForecast(latitude: Double, longitude: Double): Result<Unit, DataError.Network> {
+                throw CancellationException("Refresh cancelled")
+            }
+        }
+        val viewModel = WeatherListViewModel(
+            observeForecastUseCase = ObserveForecastUseCase(fakeRepo),
+            refreshForecastUseCase = RefreshForecastUseCase(fakeRepo)
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        viewModel.onRefresh()
+
+        val state = viewModel.uiState.value as WeatherUiState.Success
+        assertFalse(state.isRefreshing)
+        assertNull(state.syncErrorMessage)
     }
 }
