@@ -4,14 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +17,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vrickey123.bobkt_weather.core.ui.card.CurrentWeatherCard
+import com.vrickey123.bobkt_weather.core.ui.component.LastUpdatedBody
+import com.vrickey123.bobkt_weather.core.ui.component.LocationHeadline
+import com.vrickey123.bobkt_weather.core.ui.list.HourlyItemUi
+import com.vrickey123.bobkt_weather.core.ui.list.HourlyWeatherRow
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -67,49 +66,36 @@ fun WeatherListScreen(
 
 @Composable
 fun WeatherContent(forecast: Forecast, modifier: Modifier = Modifier) {
-    val formatter = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault())
+    val dateFormatter = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault())
+    val hourFormatter = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+    val hourlyDisplayItems = forecast.hourly.map { hour ->
+        val timeLabel = hourFormatter.format(Date(hour.timeMillis))
+        HourlyItemUi(
+            id = "${hour.timeMillis}",
+            timeText = timeLabel,
+            temperatureText = "${hour.temperature}°C"
+        )
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // Location and Last Updated
-        Text(
-            text = forecast.locationName,
-            style = MaterialTheme.typography.headlineMedium
-        )
-        Text(
-            text = "Last Updated: ${formatter.format(Date(forecast.fetchedAtMillis))}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        // Component: Location Headline
+        LocationHeadline(locationName = forecast.locationName)
+
+        // Component: Last Updated Body
+        LastUpdatedBody(lastUpdatedText = dateFormatter.format(Date(forecast.fetchedAtMillis)))
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Current Weather Box
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "${forecast.current.temperature}°C",
-                    style = MaterialTheme.typography.displayLarge
-                )
-                Text(
-                    text = "Wind: ${forecast.current.windSpeed} km/h",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-        }
+        // Card: Current Weather
+        CurrentWeatherCard(
+            temperatureText = "${forecast.current.temperature}°C",
+            windSpeedText = "Wind: ${forecast.current.windSpeed} km/h"
+        )
 
         Spacer(modifier = Modifier.height(32.dp))
 
@@ -119,37 +105,8 @@ fun WeatherContent(forecast: Forecast, modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Hourly Weather horizontal list
-        val hourFormatter = SimpleDateFormat("HH:mm", Locale.getDefault())
-        LazyRow {
-            items(forecast.hourly) { hour ->
-                Card(
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .width(100.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = hourFormatter.format(Date(hour.timeMillis)),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "${hour.temperature}°C",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                }
-            }
-        }
+        // List: Hourly Weather Row
+        HourlyWeatherRow(hourlyItems = hourlyDisplayItems)
     }
 }
 
