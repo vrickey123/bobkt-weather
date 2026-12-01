@@ -2,12 +2,13 @@
 
 <img src="assets/weather-app-screenshot.jpg" width="300" alt="Weather App Screenshot" />
 
-Demo Android Jetpack Compose Weather application built to exercise the clean architecture [bobkt-compose-agent-skills](https://github.com/vrickey123/bobkt-compose-agent-skills).
+Demo Android Jetpack Compose Weather application built to exercise the clean architecture [bobkt-compose-agent-skills](https://github.com/vrickey123/bobkt-compose-agent-skills)
+towards the goal of reducing architectural drift and token spend; see [Scaffolding Token Usage & Efficiency Report](SCAFFOLDING_TOKEN_REPORT.md).
 
 ## Features
 - **Architecture**: 6-layer offline-first clean architecture (`:app`, `:feature:weather-list`, `:feature:weather-data`, `:feature:weather-api`, `:core:network`, `:core:database`, `:core:design-system`, `:core:ui`, `:core:utils`, `:core:outbox-dispatcher`).
 - **Data Flow**: Offline-first L1 `StateFlow` + Room L2 cache with pull-to-refresh and Open-Meteo REST API integration.
-- **UI**: Jetpack Compose screen with Material 3 design tokens displaying location, last updated time, current weather card (condition icon, description, temperature, and wind speed), and horizontally scrollable hourly and daily forecast lists.
+- **UI**: Jetpack Compose screen with Material 3 design tokens displaying Current, Hourly, and Daily weather forecasts.
 
 ## Project Structure
 
