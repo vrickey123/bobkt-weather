@@ -1,6 +1,7 @@
 package com.vrickey123.bobkt_weather.feature.weather.ui
 
 import com.vrickey123.bobkt_weather.core.network.observer.NetworkObserver
+import com.vrickey123.bobkt_weather.core.ui.R
 import com.vrickey123.bobkt_weather.core.utils.DataError
 import com.vrickey123.bobkt_weather.core.utils.Result
 import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
@@ -10,20 +11,22 @@ import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherReposi
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.PerformFooActionUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.RefreshForecastUseCase
-import com.vrickey123.bobkt_weather.feature.weather.list.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -110,7 +113,7 @@ class WeatherListViewModelTest {
     }
 
     @Test
-    fun isOffline_transitionsUiStateToOfflineWithSnackbar_andClearsOnMessageShown() = runTest {
+    fun isOffline_transitionsUiStateToOfflineWithoutSnackbar_andReturnsToLiveWhenOnline() = runTest {
         val fakeRepo = FakeWeatherRepository(
             observeFlow = flowOf(Result.Success(sampleForecast))
         )
@@ -129,44 +132,37 @@ class WeatherListViewModelTest {
 
         networkObserver.setOnline(false)
         assertTrue(viewModel.isOffline.value)
+        assertEquals(
+            WeatherUiState.Offline(forecast = sampleForecast, snackbarMessage = null),
+            viewModel.uiState.value
+        )
 
-        val offlineState = viewModel.uiState.value
-        assertTrue(offlineState is WeatherUiState.Offline)
-        val offline = offlineState as WeatherUiState.Offline
-        assertEquals(sampleForecast, offline.forecast)
-        assertNotNull(offline.snackbarMessage)
-        assertEquals(R.string.offline_reconnect_message, offline.snackbarMessage?.messageResId)
-
-        val messageId = offline.snackbarMessage!!.id
-        viewModel.onSnackbarMessageShown(messageId)
-
-        val clearedOffline = viewModel.uiState.value as WeatherUiState.Offline
-        assertNull(clearedOffline.snackbarMessage)
+        networkObserver.setOnline(true)
+        assertFalse(viewModel.isOffline.value)
+        assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
     }
 
     @Test
-    fun onLikeClicked_delegatesToPerformFooActionUseCase_andSetsOfflineMessageOnNoInternet() = runTest {
+    fun onLikeClicked_delegatesToPerformFooActionUseCase_andMapsErrorViaToStringRes() = runTest {
         var actionResult: Result<Unit, DataError.Network> = Result.Success(Unit)
         val fakeRepo = FakeWeatherRepository(
             observeFlow = flowOf(Result.Success(sampleForecast)),
             onPerformAction = { actionResult }
         )
-        val networkObserver = FakeNetworkObserver(initiallyOnline = false)
+        val networkObserver = FakeNetworkObserver(initiallyOnline = true)
         val viewModel = createViewModel(fakeRepo, networkObserver)
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect()
         }
-        val initialOffline = viewModel.uiState.value as WeatherUiState.Offline
-        initialOffline.snackbarMessage?.let { viewModel.onSnackbarMessageShown(it.id) }
-        assertNull((viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage)
 
-        actionResult = Result.Error(DataError.Network.NO_INTERNET)
+        actionResult = Result.Error(DataError.Network.REQUEST_TIMEOUT)
         viewModel.onLikeClicked("nyc")
 
         assertEquals(listOf(Triple("nyc", FooActionKind.LIKE, null)), fakeRepo.performedActions)
-        val offlineAfterLike = viewModel.uiState.value as WeatherUiState.Offline
-        assertEquals(R.string.offline_reconnect_message, offlineAfterLike.snackbarMessage?.messageResId)
+        val liveAfterLike = viewModel.uiState.value as WeatherUiState.Live
+        assertEquals(sampleForecast, liveAfterLike.forecast)
+        assertEquals(R.string.error_timeout, liveAfterLike.snackbarMessage?.messageResId)
     }
 
     @Test
@@ -187,19 +183,185 @@ class WeatherListViewModelTest {
             viewModel.uiState.collect()
         }
 
-        // Clear initial offline snackbar before testing onRefresh NO_INTERNET
-        val initialOffline = viewModel.uiState.value as WeatherUiState.Offline
-        initialOffline.snackbarMessage?.let { viewModel.onSnackbarMessageShown(it.id) }
+        assertNull((viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage)
 
         viewModel.onRefresh()
         val offlineAfterError = viewModel.uiState.value as WeatherUiState.Offline
-        assertEquals(R.string.offline_reconnect_message, offlineAfterError.snackbarMessage?.messageResId)
+        assertEquals(R.string.error_no_internet, offlineAfterError.snackbarMessage?.messageResId)
 
-        // Now verify cancellation propagates and resets refreshing when online
+        viewModel.onSnackbarMessageShown(offlineAfterError.snackbarMessage!!.id)
+        assertNull((viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage)
+
+        // Verify cancellation propagates and resets refreshing when online
         networkObserver.setOnline(true)
         shouldCancel = true
         viewModel.onRefresh()
 
+        assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
+    }
+
+    @Test
+    fun onRefresh_whenOnlineFailsWithServerError_keepsLiveForecastWithSnackbar() = runTest {
+        var refreshCalls = 0
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast)),
+            onRefresh = {
+                refreshCalls++
+                if (refreshCalls >= 2) {
+                    Result.Error(DataError.Network.SERVER_ERROR)
+                } else {
+                    Result.Success(Unit)
+                }
+            }
+        )
+        val viewModel = createViewModel(fakeRepo, FakeNetworkObserver(initiallyOnline = true))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        viewModel.onRefresh()
+
+        val liveState = viewModel.uiState.value as WeatherUiState.Live
+        assertEquals(sampleForecast, liveState.forecast)
+        assertEquals(R.string.error_server, liveState.snackbarMessage?.messageResId)
+    }
+
+    @Test
+    fun onRefresh_whileSnackbarActive_preservesSnackbarInCachedState() = runTest {
+        var refreshCalls = 0
+        val refreshGate = CompletableDeferred<Result<Unit, DataError.Network>>()
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast)),
+            onRefresh = {
+                refreshCalls++
+                when (refreshCalls) {
+                    1 -> Result.Success(Unit)
+                    2 -> Result.Error(DataError.Network.SERVER_ERROR)
+                    else -> refreshGate.await()
+                }
+            }
+        )
+        val viewModel = createViewModel(fakeRepo, FakeNetworkObserver(initiallyOnline = true))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        viewModel.onRefresh()
+        val activeMessage = (viewModel.uiState.value as WeatherUiState.Live).snackbarMessage
+        assertNotNull(activeMessage)
+        assertEquals(R.string.error_server, activeMessage?.messageResId)
+
+        viewModel.onRefresh()
+        val cachedState = viewModel.uiState.value as WeatherUiState.Cached
+        assertTrue(cachedState.refreshing)
+        assertEquals(activeMessage, cachedState.snackbarMessage)
+
+        refreshGate.complete(Result.Success(Unit))
+        assertEquals(activeMessage, (viewModel.uiState.value as WeatherUiState.Live).snackbarMessage)
+    }
+
+    @Test
+    fun onSnackbarMessageShown_withStaleId_preservesNewerMessage() = runTest {
+        var refreshResult: Result<Unit, DataError.Network> = Result.Success(Unit)
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast)),
+            onRefresh = { refreshResult }
+        )
+        val viewModel = createViewModel(fakeRepo, FakeNetworkObserver(initiallyOnline = true))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        refreshResult = Result.Error(DataError.Network.SERVER_ERROR)
+        viewModel.onRefresh()
+        val firstMessage = (viewModel.uiState.value as WeatherUiState.Live).snackbarMessage!!
+
+        refreshResult = Result.Error(DataError.Network.REQUEST_TIMEOUT)
+        viewModel.onRefresh()
+        val secondMessage = (viewModel.uiState.value as WeatherUiState.Live).snackbarMessage!!
+        assertNotEquals(firstMessage.id, secondMessage.id)
+
+        // Dismissing the superseded message must not wipe the newer message
+        viewModel.onSnackbarMessageShown(firstMessage.id)
+        assertEquals(secondMessage, (viewModel.uiState.value as WeatherUiState.Live).snackbarMessage)
+
+        viewModel.onSnackbarMessageShown(secondMessage.id)
+        assertNull((viewModel.uiState.value as WeatherUiState.Live).snackbarMessage)
+    }
+
+    @Test
+    fun onRefresh_consecutiveIdenticalErrors_emitDistinctMessageIds() = runTest {
+        var refreshResult: Result<Unit, DataError.Network> = Result.Success(Unit)
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast)),
+            onRefresh = { refreshResult }
+        )
+        val viewModel = createViewModel(fakeRepo, FakeNetworkObserver(initiallyOnline = true))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        refreshResult = Result.Error(DataError.Network.SERVER_ERROR)
+        viewModel.onRefresh()
+        val firstMessage = (viewModel.uiState.value as WeatherUiState.Live).snackbarMessage!!
+
+        viewModel.onRefresh()
+        val secondMessage = (viewModel.uiState.value as WeatherUiState.Live).snackbarMessage!!
+
+        assertEquals(R.string.error_server, firstMessage.messageResId)
+        assertEquals(R.string.error_server, secondMessage.messageResId)
+        assertNotEquals(firstMessage.id, secondMessage.id)
+    }
+
+    @Test
+    fun networkObserver_subscribesLazily_andReconnectPreservesNonOfflineError() = runTest {
+        var refreshResult: Result<Unit, DataError.Network> = Result.Success(Unit)
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast)),
+            onRefresh = { refreshResult }
+        )
+        val networkObserver = FakeNetworkObserver(initiallyOnline = false)
+        val viewModel = createViewModel(fakeRepo, networkObserver)
+
+        // No eager init {} collection of networkObserver before UI subscribes
+        assertEquals(0, networkObserver.subscriptionCount)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        // Persistent offline status is driven by isOffline + OfflineBanner, not a snackbar
+        assertNull((viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage)
+
+        // Trigger a refresh error while offline, then reconnect: error snackbar stays until dismissed
+        refreshResult = Result.Error(DataError.Network.SERVER_ERROR)
+        viewModel.onRefresh()
+        assertEquals(R.string.error_server, (viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage?.messageResId)
+
+        networkObserver.setOnline(true)
+        val liveAfterReconnect = viewModel.uiState.value as WeatherUiState.Live
+        assertEquals(R.string.error_server, liveAfterReconnect.snackbarMessage?.messageResId)
+    }
+
+    @Test
+    fun uiState_whenNetworkObserverSuspends_stillEmitsCachedForecastImmediately() = runTest {
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast))
+        )
+        val suspendingObserver = object : NetworkObserver {
+            override val isOnline: Flow<Boolean> = flow { awaitCancellation() }
+        }
+        val viewModel = createViewModel(fakeRepo, suspendingObserver)
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+
+        // Non-blocking .onStart must not stall cached Room/L1 emission while awaiting isOnline.first()
         assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
     }
 
@@ -266,7 +428,10 @@ class WeatherListViewModelTest {
 
     private class FakeNetworkObserver(initiallyOnline: Boolean) : NetworkObserver {
         private val onlineFlow = MutableStateFlow(initiallyOnline)
-        override val isOnline: Flow<Boolean> = onlineFlow
+        var subscriptionCount: Int = 0
+            private set
+
+        override val isOnline: Flow<Boolean> = onlineFlow.onStart { subscriptionCount++ }
 
         fun setOnline(online: Boolean) {
             onlineFlow.value = online

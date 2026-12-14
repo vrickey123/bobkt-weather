@@ -1,5 +1,8 @@
 package com.vrickey123.bobkt_weather.feature.weather.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -10,11 +13,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vrickey123.bobkt_weather.core.design_system.theme.AppTheme
+import com.vrickey123.bobkt_weather.core.ui.R
 import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.DayWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.model.HourWeather
-import com.vrickey123.bobkt_weather.feature.weather.list.R
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -86,14 +89,59 @@ class WeatherListScreenComposeTest {
     }
 
     @Test
-    fun weatherListScreen_offlineState_displaysCachedForecastAndSnackbarAndInvokesShownCallback() {
+    fun weatherListScreen_offlineState_displaysOfflineBannerAndShortDurationSnackbar() {
         val shownMessageIds = mutableListOf<Long>()
-        val message = UserMessage(id = 99L, messageResId = R.string.offline_reconnect_message)
+        val message = UserMessage(id = 99L, messageResId = R.string.error_no_internet)
+        var isOffline by mutableStateOf(true)
+        var uiState by mutableStateOf<WeatherUiState>(
+            WeatherUiState.Offline(
+                forecast = sampleForecast,
+                snackbarMessage = message
+            )
+        )
 
         composeTestRule.setContent {
             AppTheme {
                 WeatherListScreen(
-                    uiState = WeatherUiState.Offline(
+                    uiState = uiState,
+                    isOffline = isOffline,
+                    onSnackbarMessageShown = { shownMessageIds.add(it) }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("New York").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("No internet connection. Browsing cached content.")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Offline. Please reconnect.").assertIsDisplayed()
+
+        // Short-duration snackbar auto-dismisses and notifies callback while OfflineBanner persists
+        composeTestRule.mainClock.advanceTimeBy(5_000)
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(99L), shownMessageIds)
+        composeTestRule
+            .onNodeWithText("No internet connection. Browsing cached content.")
+            .assertIsDisplayed()
+
+        // Banner disappears once back online
+        isOffline = false
+        uiState = WeatherUiState.Live(forecast = sampleForecast)
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNodeWithText("No internet connection. Browsing cached content.")
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun weatherListScreen_liveStateWithSnackbar_displaysSnackbarAndInvokesShownCallback() {
+        val shownMessageIds = mutableListOf<Long>()
+        val message = UserMessage(id = 101L, messageResId = R.string.error_server)
+
+        composeTestRule.setContent {
+            AppTheme {
+                WeatherListScreen(
+                    uiState = WeatherUiState.Live(
                         forecast = sampleForecast,
                         snackbarMessage = message
                     ),
@@ -103,10 +151,35 @@ class WeatherListScreenComposeTest {
         }
 
         composeTestRule.onNodeWithText("New York").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Offline. Please reconnect.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Weather service is temporarily unavailable.").assertIsDisplayed()
         composeTestRule.mainClock.advanceTimeBy(5_000)
         composeTestRule.waitForIdle()
-        assertEquals(listOf(99L), shownMessageIds)
+        assertEquals(listOf(101L), shownMessageIds)
+    }
+
+    @Test
+    fun weatherListScreen_cachedStateWithSnackbar_displaysSnackbarAndInvokesShownCallback() {
+        val shownMessageIds = mutableListOf<Long>()
+        val message = UserMessage(id = 102L, messageResId = R.string.error_timeout)
+
+        composeTestRule.setContent {
+            AppTheme {
+                WeatherListScreen(
+                    uiState = WeatherUiState.Cached(
+                        forecast = sampleForecast,
+                        refreshing = true,
+                        snackbarMessage = message
+                    ),
+                    onSnackbarMessageShown = { shownMessageIds.add(it) }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("New York").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Request timed out. Please try again.").assertIsDisplayed()
+        composeTestRule.mainClock.advanceTimeBy(5_000)
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(102L), shownMessageIds)
     }
 
     @Test
@@ -119,6 +192,25 @@ class WeatherListScreenComposeTest {
             }
         }
 
+        composeTestRule
+            .onNodeWithText("Pull to refresh for your forecast")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun weatherListScreen_emptyOfflineState_displaysOfflineBannerAndPullToRefreshPrompt() {
+        composeTestRule.setContent {
+            AppTheme {
+                WeatherListScreen(
+                    uiState = WeatherUiState.Empty,
+                    isOffline = true
+                )
+            }
+        }
+
+        composeTestRule
+            .onNodeWithText("No internet connection. Browsing cached content.")
+            .assertIsDisplayed()
         composeTestRule
             .onNodeWithText("Pull to refresh for your forecast")
             .assertIsDisplayed()

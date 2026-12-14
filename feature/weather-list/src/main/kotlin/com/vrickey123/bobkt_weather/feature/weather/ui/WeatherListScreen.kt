@@ -30,6 +30,7 @@ import com.vrickey123.bobkt_weather.core.ui.card.CurrentWeatherCard
 import com.vrickey123.bobkt_weather.core.ui.component.EmptyState
 import com.vrickey123.bobkt_weather.core.ui.component.LastUpdatedBody
 import com.vrickey123.bobkt_weather.core.ui.component.LocationHeadline
+import com.vrickey123.bobkt_weather.core.ui.component.OfflineBanner
 import com.vrickey123.bobkt_weather.core.ui.list.DailyItemUi
 import com.vrickey123.bobkt_weather.core.ui.list.DailyWeatherRow
 import com.vrickey123.bobkt_weather.core.ui.list.HourlyItemUi
@@ -48,9 +49,11 @@ fun WeatherListRoute(
     viewModel: WeatherListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isOffline by viewModel.isOffline.collectAsStateWithLifecycle()
 
     WeatherListScreen(
         uiState = uiState,
+        isOffline = isOffline,
         onRefresh = viewModel::onRefresh,
         onLikeClick = viewModel::onLikeClicked,
         onSnackbarMessageShown = viewModel::onSnackbarMessageShown,
@@ -62,13 +65,19 @@ fun WeatherListRoute(
 @Composable
 fun WeatherListScreen(
     uiState: WeatherUiState,
+    isOffline: Boolean = uiState is WeatherUiState.Offline,
     onRefresh: () -> Unit = {},
     onLikeClick: (String) -> Unit = {},
     onSnackbarMessageShown: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarMessage = (uiState as? WeatherUiState.Offline)?.snackbarMessage
+    val snackbarMessage = when (uiState) {
+        is WeatherUiState.Offline -> uiState.snackbarMessage
+        is WeatherUiState.Cached -> uiState.snackbarMessage
+        is WeatherUiState.Live -> uiState.snackbarMessage
+        is WeatherUiState.Empty -> null
+    }
     val messageText = snackbarMessage?.let { stringResource(it.messageResId) }
 
     LaunchedEffect(snackbarMessage?.id) {
@@ -81,23 +90,29 @@ fun WeatherListScreen(
     val isRefreshing = (uiState as? WeatherUiState.Cached)?.refreshing == true
 
     Box(modifier = modifier.fillMaxSize()) {
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            when (uiState) {
-                is WeatherUiState.Offline -> WeatherScrollableContent(forecast = uiState.forecast)
-                is WeatherUiState.Live -> WeatherScrollableContent(forecast = uiState.forecast)
-                is WeatherUiState.Cached -> WeatherScrollableContent(forecast = uiState.forecast)
-                is WeatherUiState.Empty -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        EmptyState(message = "Pull to refresh for your forecast")
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (isOffline) {
+                OfflineBanner()
+            }
+
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                when (uiState) {
+                    is WeatherUiState.Offline -> WeatherScrollableContent(forecast = uiState.forecast)
+                    is WeatherUiState.Live -> WeatherScrollableContent(forecast = uiState.forecast)
+                    is WeatherUiState.Cached -> WeatherScrollableContent(forecast = uiState.forecast)
+                    is WeatherUiState.Empty -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            EmptyState(message = "Pull to refresh for your forecast")
+                        }
                     }
                 }
             }
