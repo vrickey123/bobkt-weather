@@ -1,0 +1,14 @@
+<resources>
+    <string name="error_no_internet">Offline. Please reconnect.</string>
+    <string name="error_timeout">Request timed out. Please try again.</string>
+    <string name="error_invalid_credentials">Authentication failed. Please sign in again.</string>
+    <string name="error_rate_limited">Too many requests. Please wait a moment and try again.</string>
+    <string name="error_server">Weather service is temporarily unavailable.</string>
+    <string name="error_invalid_input">Invalid request. Please check your input.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="error_disk_full">Storage is full. Free up space and try again.</string>
+    <string name="error_not_found">Requested data could not be found.</string>
+    <string name="error_local_corrupted">Local weather cache is corrupted. Pull to refresh.</string>
+    <string name="error_email_taken">That email address is already in use.</string>
+    <string name="error_password_too_weak">Password is too weak.</string>
+</resources>

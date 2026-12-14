@@ -4,21 +4,21 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vrickey123.bobkt_weather.core.network.observer.NetworkObserver
-import com.vrickey123.bobkt_weather.core.utils.DataError
+import com.vrickey123.bobkt_weather.core.ui.R
+import com.vrickey123.bobkt_weather.core.ui.error.toStringRes
 import com.vrickey123.bobkt_weather.core.utils.Result
 import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.PerformFooActionUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.RefreshForecastUseCase
-import com.vrickey123.bobkt_weather.feature.weather.list.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -30,77 +30,101 @@ import javax.inject.Inject
 
 data class UserMessage(
     val id: Long = UUID.randomUUID().mostSignificantBits,
-    @StringRes val messageResId: Int
+    @StringRes val messageResId: Int,
 )
 
+/**
+ * Discriminated freshness & connectivity state (Return Zero Stale-While-Revalidate).
+ * Avoids showing a loading spinner while offline when cached items are available.
+ */
 sealed interface WeatherUiState {
-    data class Live(val forecast: Forecast) : WeatherUiState // fresh, online
-    data class Cached(val forecast: Forecast, val refreshing: Boolean) : WeatherUiState
+    data class Live(
+        val forecast: Forecast,
+        val snackbarMessage: UserMessage? = null,
+    ) : WeatherUiState
+
+    data class Cached(
+        val forecast: Forecast,
+        val refreshing: Boolean,
+        val snackbarMessage: UserMessage? = null,
+    ) : WeatherUiState
+
     data class Offline(
         val forecast: Forecast,
-        val snackbarMessage: UserMessage? = null
-    ) : WeatherUiState // cached, no network
-    data object Empty : WeatherUiState // no cache, no network
+        val snackbarMessage: UserMessage? = null,
+    ) : WeatherUiState
+
+    data object Empty : WeatherUiState
 }
 
+/**
+ * Stale-while-revalidate Pull-to-Refresh ViewModel.
+ * Bundles ephemeral UI state ([LocalState]) into a single private [MutableStateFlow],
+ * models transient snackbars via ID-tagged [UserMessage], and triggers a guarded,
+ * non-blocking initial refresh in [onStart].
+ */
 @HiltViewModel
 class WeatherListViewModel @Inject constructor(
     observeForecastUseCase: ObserveForecastUseCase,
     private val refreshForecastUseCase: RefreshForecastUseCase,
     private val performFooActionUseCase: PerformFooActionUseCase,
-    private val networkObserver: NetworkObserver
+    private val networkObserver: NetworkObserver,
 ) : ViewModel() {
 
-    private var initialRefresh = true
-    private val isRefreshing = MutableStateFlow(false)
-    private val offlineMessage = MutableStateFlow<UserMessage?>(null)
+    private data class LocalState(
+        val isRefreshing: Boolean = false,
+        val userMessage: UserMessage? = null,
+    )
 
-    // Drives offline handling (Return Zero DD4)
+    private var initialRefresh = true
+    private val _localState = MutableStateFlow(LocalState())
+
+    // Drives offline handling (Return Zero DD4) and emits/clears the offline UserMessage lazily
+    // within a single WhileSubscribed(5_000) upstream callbackFlow subscription.
     val isOffline: StateFlow<Boolean> = networkObserver.isOnline
         .map { isOnline -> !isOnline }
+        .distinctUntilChanged()
+        .onEach { offline ->
+            _localState.update { current ->
+                val nextMessage = when {
+                    offline -> UserMessage(messageResId = R.string.error_no_internet)
+                    current.userMessage?.messageResId == R.string.error_no_internet -> null
+                    else -> current.userMessage
+                }
+                current.copy(userMessage = nextMessage)
+            }
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = false
+            initialValue = false,
         )
 
-    init {
-        // Emit a new UserMessage when transitioning offline; clear it when back online
-        networkObserver.isOnline
-            .map { isOnline -> !isOnline }
-            .onEach { offline ->
-                offlineMessage.value = if (offline) {
-                    UserMessage(messageResId = R.string.offline_reconnect_message)
-                } else {
-                    null
-                }
-            }
-            .launchIn(viewModelScope)
-    }
-
     /**
-     * Hot StateFlow holding the screen state.
-     * Triggers a one-shot initial refresh lazily on first UI subscription via [onStart]
-     * when online, and uses SharingStarted.WhileSubscribed(5_000) to keep upstream Room
-     * collection alive across rotation/config changes for 5 seconds.
+     * Hot StateFlow holding the discriminated stale-while-revalidate screen state.
+     * SharingStarted.WhileSubscribed(5_000) keeps upstream cold Room Flow active across
+     * rotation/config changes for 5 seconds before cancelling to conserve battery.
      */
     val uiState: StateFlow<WeatherUiState> = combine(
         observeForecastUseCase(),
-        isRefreshing,
         isOffline,
-        offlineMessage
-    ) { result, refreshing, offline, message ->
+        _localState,
+    ) { result, offline, local ->
         when (result) {
             is Result.Success -> when {
                 offline -> WeatherUiState.Offline(
                     forecast = result.data,
-                    snackbarMessage = message
+                    snackbarMessage = local.userMessage,
                 )
-                refreshing -> WeatherUiState.Cached(
+                local.isRefreshing -> WeatherUiState.Cached(
                     forecast = result.data,
-                    refreshing = true
+                    refreshing = true,
+                    snackbarMessage = local.userMessage,
                 )
-                else -> WeatherUiState.Live(forecast = result.data)
+                else -> WeatherUiState.Live(
+                    forecast = result.data,
+                    snackbarMessage = local.userMessage,
+                )
             }
             is Result.Error -> WeatherUiState.Empty
         }
@@ -108,31 +132,33 @@ class WeatherListViewModel @Inject constructor(
         .onStart {
             if (initialRefresh) {
                 initialRefresh = false
-                if (networkObserver.isOnline.first()) {
-                    onRefresh()
+                viewModelScope.launch {
+                    if (networkObserver.isOnline.first()) {
+                        onRefresh()
+                    }
                 }
             }
         }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = WeatherUiState.Empty
+            initialValue = WeatherUiState.Empty,
         )
 
     fun onRefresh() {
         viewModelScope.launch {
-            isRefreshing.value = true
+            _localState.update { it.copy(isRefreshing = true) }
             try {
-                // Returns typed Result; network errors are handled at the repository boundary
-                val result = refreshForecastUseCase()
-                if (result is Result.Error && result.error == DataError.Network.NO_INTERNET) {
-                    offlineMessage.value = UserMessage(
-                        messageResId = R.string.offline_reconnect_message
-                    )
+                // Returns typed Result; map any DataError.Network to localized UserMessage
+                when (val result = refreshForecastUseCase()) {
+                    is Result.Success -> Unit
+                    is Result.Error -> _localState.update {
+                        it.copy(userMessage = UserMessage(messageResId = result.error.toStringRes()))
+                    }
                 }
             } finally {
                 // Always reset refreshing state while letting CancellationException propagate
-                isRefreshing.value = false
+                _localState.update { it.copy(isRefreshing = false) }
             }
         }
     }
@@ -142,12 +168,8 @@ class WeatherListViewModel @Inject constructor(
             // Optimistic update executes in <16ms via Repository + Outbox (DD3)
             when (val result = performFooActionUseCase(itemId = itemId, kind = FooActionKind.LIKE)) {
                 is Result.Success -> Unit
-                is Result.Error -> {
-                    if (result.error == DataError.Network.NO_INTERNET) {
-                        offlineMessage.value = UserMessage(
-                            messageResId = R.string.offline_reconnect_message
-                        )
-                    }
+                is Result.Error -> _localState.update {
+                    it.copy(userMessage = UserMessage(messageResId = result.error.toStringRes()))
                 }
             }
         }
@@ -155,8 +177,12 @@ class WeatherListViewModel @Inject constructor(
 
     // Called by the UI after SnackbarHostState.showSnackbar() completes
     fun onSnackbarMessageShown(messageId: Long) {
-        offlineMessage.update { current ->
-            if (current?.id == messageId) null else current
+        _localState.update { current ->
+            if (current.userMessage?.id == messageId) {
+                current.copy(userMessage = null)
+            } else {
+                current
+            }
         }
     }
 }

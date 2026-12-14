@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -68,12 +69,21 @@ fun WeatherListScreen(
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarMessage = (uiState as? WeatherUiState.Offline)?.snackbarMessage
+    val isOffline = uiState is WeatherUiState.Offline
+    val snackbarMessage = when (uiState) {
+        is WeatherUiState.Offline -> uiState.snackbarMessage
+        is WeatherUiState.Cached -> uiState.snackbarMessage
+        is WeatherUiState.Live -> uiState.snackbarMessage
+        is WeatherUiState.Empty -> null
+    }
     val messageText = snackbarMessage?.let { stringResource(it.messageResId) }
 
-    LaunchedEffect(snackbarMessage?.id) {
+    LaunchedEffect(snackbarMessage?.id, isOffline) {
         if (snackbarMessage != null && messageText != null) {
-            snackbarHostState.showSnackbar(messageText)
+            snackbarHostState.showSnackbar(
+                message = messageText,
+                duration = if (isOffline) SnackbarDuration.Indefinite else SnackbarDuration.Short,
+            )
             onSnackbarMessageShown(snackbarMessage.id)
         }
     }
