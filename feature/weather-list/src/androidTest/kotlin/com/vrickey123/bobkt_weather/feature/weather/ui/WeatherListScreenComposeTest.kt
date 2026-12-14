@@ -89,9 +89,10 @@ class WeatherListScreenComposeTest {
     }
 
     @Test
-    fun weatherListScreen_offlineState_persistsSnackbarUntilBackOnline() {
+    fun weatherListScreen_offlineState_displaysOfflineBannerAndShortDurationSnackbar() {
         val shownMessageIds = mutableListOf<Long>()
         val message = UserMessage(id = 99L, messageResId = R.string.error_no_internet)
+        var isOffline by mutableStateOf(true)
         var uiState by mutableStateOf<WeatherUiState>(
             WeatherUiState.Offline(
                 forecast = sampleForecast,
@@ -103,24 +104,33 @@ class WeatherListScreenComposeTest {
             AppTheme {
                 WeatherListScreen(
                     uiState = uiState,
+                    isOffline = isOffline,
                     onSnackbarMessageShown = { shownMessageIds.add(it) }
                 )
             }
         }
 
         composeTestRule.onNodeWithText("New York").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("No internet connection. Browsing cached content.")
+            .assertIsDisplayed()
         composeTestRule.onNodeWithText("Offline. Please reconnect.").assertIsDisplayed()
 
-        // Persists indefinitely while offline (past normal Short/Long snackbar durations)
-        composeTestRule.mainClock.advanceTimeBy(60_000)
+        // Short-duration snackbar auto-dismisses and notifies callback while OfflineBanner persists
+        composeTestRule.mainClock.advanceTimeBy(5_000)
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Offline. Please reconnect.").assertIsDisplayed()
-        assertEquals(emptyList<Long>(), shownMessageIds)
+        assertEquals(listOf(99L), shownMessageIds)
+        composeTestRule
+            .onNodeWithText("No internet connection. Browsing cached content.")
+            .assertIsDisplayed()
 
-        // Dismisses once connectivity returns and state transitions back to Live
+        // Banner disappears once back online
+        isOffline = false
         uiState = WeatherUiState.Live(forecast = sampleForecast)
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Offline. Please reconnect.").assertDoesNotExist()
+        composeTestRule
+            .onNodeWithText("No internet connection. Browsing cached content.")
+            .assertDoesNotExist()
     }
 
     @Test
@@ -182,6 +192,25 @@ class WeatherListScreenComposeTest {
             }
         }
 
+        composeTestRule
+            .onNodeWithText("Pull to refresh for your forecast")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun weatherListScreen_emptyOfflineState_displaysOfflineBannerAndPullToRefreshPrompt() {
+        composeTestRule.setContent {
+            AppTheme {
+                WeatherListScreen(
+                    uiState = WeatherUiState.Empty,
+                    isOffline = true
+                )
+            }
+        }
+
+        composeTestRule
+            .onNodeWithText("No internet connection. Browsing cached content.")
+            .assertIsDisplayed()
         composeTestRule
             .onNodeWithText("Pull to refresh for your forecast")
             .assertIsDisplayed()

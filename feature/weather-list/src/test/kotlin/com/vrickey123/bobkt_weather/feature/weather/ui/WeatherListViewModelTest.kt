@@ -113,7 +113,7 @@ class WeatherListViewModelTest {
     }
 
     @Test
-    fun isOffline_transitionsUiStateToOfflineWithSnackbar_andClearsOnMessageShown() = runTest {
+    fun isOffline_transitionsUiStateToOfflineWithoutSnackbar_andReturnsToLiveWhenOnline() = runTest {
         val fakeRepo = FakeWeatherRepository(
             observeFlow = flowOf(Result.Success(sampleForecast))
         )
@@ -132,19 +132,14 @@ class WeatherListViewModelTest {
 
         networkObserver.setOnline(false)
         assertTrue(viewModel.isOffline.value)
+        assertEquals(
+            WeatherUiState.Offline(forecast = sampleForecast, snackbarMessage = null),
+            viewModel.uiState.value
+        )
 
-        val offlineState = viewModel.uiState.value
-        assertTrue(offlineState is WeatherUiState.Offline)
-        val offline = offlineState as WeatherUiState.Offline
-        assertEquals(sampleForecast, offline.forecast)
-        assertNotNull(offline.snackbarMessage)
-        assertEquals(R.string.error_no_internet, offline.snackbarMessage?.messageResId)
-
-        val messageId = offline.snackbarMessage!!.id
-        viewModel.onSnackbarMessageShown(messageId)
-
-        val clearedOffline = viewModel.uiState.value as WeatherUiState.Offline
-        assertNull(clearedOffline.snackbarMessage)
+        networkObserver.setOnline(true)
+        assertFalse(viewModel.isOffline.value)
+        assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
     }
 
     @Test
@@ -188,15 +183,16 @@ class WeatherListViewModelTest {
             viewModel.uiState.collect()
         }
 
-        // Clear initial offline snackbar before testing onRefresh NO_INTERNET
-        val initialOffline = viewModel.uiState.value as WeatherUiState.Offline
-        initialOffline.snackbarMessage?.let { viewModel.onSnackbarMessageShown(it.id) }
+        assertNull((viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage)
 
         viewModel.onRefresh()
         val offlineAfterError = viewModel.uiState.value as WeatherUiState.Offline
         assertEquals(R.string.error_no_internet, offlineAfterError.snackbarMessage?.messageResId)
 
-        // Coming back online clears error_no_internet; verify cancellation resets refreshing cleanly
+        viewModel.onSnackbarMessageShown(offlineAfterError.snackbarMessage!!.id)
+        assertNull((viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage)
+
+        // Verify cancellation propagates and resets refreshing when online
         networkObserver.setOnline(true)
         shouldCancel = true
         viewModel.onRefresh()
@@ -338,9 +334,10 @@ class WeatherListViewModelTest {
             viewModel.uiState.collect()
         }
 
-        assertEquals(R.string.error_no_internet, (viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage?.messageResId)
+        // Persistent offline status is driven by isOffline + OfflineBanner, not a snackbar
+        assertNull((viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage)
 
-        // Trigger a non-offline error while offline, then reconnect: server error must be preserved
+        // Trigger a refresh error while offline, then reconnect: error snackbar stays until dismissed
         refreshResult = Result.Error(DataError.Network.SERVER_ERROR)
         viewModel.onRefresh()
         assertEquals(R.string.error_server, (viewModel.uiState.value as WeatherUiState.Offline).snackbarMessage?.messageResId)
