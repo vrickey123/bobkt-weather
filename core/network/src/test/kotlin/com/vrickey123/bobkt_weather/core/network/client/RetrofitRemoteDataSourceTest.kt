@@ -1,5 +1,8 @@
 package com.vrickey123.bobkt_weather.core.network.client
 
+import com.vrickey123.bobkt_weather.core.network.util.safeNetworkCall
+import com.vrickey123.bobkt_weather.core.utils.DataError
+import com.vrickey123.bobkt_weather.core.utils.Result
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.json.Json
@@ -101,5 +104,44 @@ class RetrofitRemoteDataSourceTest {
         assertEquals(8.0, forecast.current.temperature2m, 0.1)
         assertEquals(1, forecast.daily?.time?.size)
         assertEquals(12.0, forecast.daily!!.temperature2mMax[0], 0.1)
+    }
+
+    @Test
+    fun getForecast_http404_mapsToNotFoundError() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(404)
+                .setBody("""{"error":"Not Found"}""")
+        )
+
+        val result = safeNetworkCall { remoteDataSource.getForecast(40.7143, -74.006) }
+
+        assertEquals(Result.Error(DataError.Network.NOT_FOUND), result)
+    }
+
+    @Test
+    fun getForecast_http500_mapsToServerError() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(500)
+                .setBody("""{"error":"Internal Server Error"}""")
+        )
+
+        val result = safeNetworkCall { remoteDataSource.getForecast(40.7143, -74.006) }
+
+        assertEquals(Result.Error(DataError.Network.SERVER_ERROR), result)
+    }
+
+    @Test
+    fun getForecast_malformedJson_mapsToSerializationError() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("{ invalid json")
+        )
+
+        val result = safeNetworkCall { remoteDataSource.getForecast(40.7143, -74.006) }
+
+        assertEquals(Result.Error(DataError.Network.SERIALIZATION), result)
     }
 }

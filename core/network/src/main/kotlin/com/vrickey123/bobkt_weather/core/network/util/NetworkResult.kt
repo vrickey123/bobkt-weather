@@ -6,15 +6,25 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.nio.channels.UnresolvedAddressException
 
-suspend inline fun <T> safeNetworkCall(
-    crossinline execute: suspend () -> T
+/**
+ * Executes a DTO-returning network call and translates transport, serialization,
+ * and HTTP status failures into typed [DataError.Network] values inside [Result].
+ *
+ * Intentionally non-`inline` so [HttpException] remains encapsulated inside `:core:network`
+ * and callers in `:feature:*-data` do not need Retrofit on their compile classpath.
+ */
+suspend fun <T> safeNetworkCall(
+    execute: suspend () -> T
 ): Result<T, DataError.Network> {
     return try {
         val result = execute()
         Result.Success(result)
     } catch (e: UnresolvedAddressException) {
+        Result.Error(DataError.Network.NO_INTERNET)
+    } catch (e: UnknownHostException) {
         Result.Error(DataError.Network.NO_INTERNET)
     } catch (e: SocketTimeoutException) {
         Result.Error(DataError.Network.REQUEST_TIMEOUT)
