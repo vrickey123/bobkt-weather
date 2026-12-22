@@ -27,7 +27,7 @@ object DatabaseHiltModule {
             context,
             AppDatabase::class.java,
             "weatherApp-appdatabase.db"
-        ).fallbackToDestructiveMigration().build()
+        ).fallbackToDestructiveMigration(dropAllTables = true).build()
     }
 
     @Provides
