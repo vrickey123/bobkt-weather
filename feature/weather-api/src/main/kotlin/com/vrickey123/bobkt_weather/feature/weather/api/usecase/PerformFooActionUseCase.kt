@@ -18,11 +18,15 @@ class PerformFooActionUseCase @Inject constructor(
         kind: FooActionKind,
         payload: String? = null
     ): Result<Unit, DataError.Network> {
-        if (kind == FooActionKind.COMMENT) {
-            require(!payload.isNullOrBlank()) { "Comment body cannot be blank" }
-            require(payload.length <= 500) { "Comment exceeds maximum 500 characters" }
+        when (kind) {
+            FooActionKind.COMMENT -> {
+                require(!payload.isNullOrBlank()) { "Comment body cannot be blank" }
+                require(payload.length <= 500) { "Comment exceeds maximum 500 characters" }
+            }
+            FooActionKind.LIKE,
+            FooActionKind.UNLIKE -> Unit
         }
 
-        return weatherRepository.performAction(itemId = itemId, kind = kind, payload = payload)
+        return weatherRepository.performAction(itemId, kind, payload)
     }
 }

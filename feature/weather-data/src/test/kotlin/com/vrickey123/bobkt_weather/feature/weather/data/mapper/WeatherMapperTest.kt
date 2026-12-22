@@ -5,14 +5,12 @@ import com.vrickey123.bobkt_weather.core.network.model.NetworkCurrentWeather
 import com.vrickey123.bobkt_weather.core.network.model.NetworkDailyWeather
 import com.vrickey123.bobkt_weather.core.network.model.NetworkForecast
 import com.vrickey123.bobkt_weather.core.network.model.NetworkHourlyWeather
-import kotlinx.serialization.InternalSerializationApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class WeatherMapperTest {
 
-    @OptIn(InternalSerializationApi::class)
     @Test
     fun networkForecast_toDomain_mapsCoordinatesAndHourlyValues() {
         val networkModel = NetworkForecast(
@@ -59,7 +57,6 @@ class WeatherMapperTest {
         assertEquals(4.0, domain.daily[1].precipitationHours, 0.1)
     }
 
-    @OptIn(InternalSerializationApi::class)
     @Test
     fun forecastEntity_toDomain_deserializesPayloadJson() {
         val networkModel = NetworkForecast(
@@ -99,7 +96,6 @@ class WeatherMapperTest {
         assertEquals(12.0, domainFromEntity.daily[0].temperatureMax, 0.1)
     }
 
-    @OptIn(InternalSerializationApi::class)
     @Test
     fun forecastEntity_toDomain_withoutDailyField_defaultsToEmptyList() {
         val legacyEntity = ForecastEntity(

@@ -1,7 +1,9 @@
 package com.vrickey123.bobkt_weather.core.network.client
 
+import com.vrickey123.bobkt_weather.core.network.util.safeRemoteCall
+import com.vrickey123.bobkt_weather.core.utils.DataError
+import com.vrickey123.bobkt_weather.core.utils.Result
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -9,7 +11,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Retrofit
@@ -19,7 +21,6 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
  * Layer 3: MockWebServer Test for RetrofitRemoteDataSource.
  * Scaffolding based on [RetrofitRemoteDataSourceMockWebServerTestTemplate.md].
  */
-@OptIn(InternalSerializationApi::class)
 class RetrofitRemoteDataSourceTest {
 
     private lateinit var mockWebServer: MockWebServer
@@ -36,12 +37,12 @@ class RetrofitRemoteDataSourceTest {
         mockWebServer.start()
 
         val retrofit = Retrofit.Builder()
-            .baseUrl(mockWebServer.url("/"))
+            .baseUrl(mockWebServer.url("/v1/"))
             .client(OkHttpClient())
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
 
-        remoteDataSource = RetrofitRemoteDataSource(retrofit, json)
+        remoteDataSource = RetrofitRemoteDataSource(retrofit)
     }
 
     @After
@@ -90,7 +91,7 @@ class RetrofitRemoteDataSourceTest {
 
         val recordedRequest = mockWebServer.takeRequest()
         assertEquals("GET", recordedRequest.method)
-        assertNotNull(recordedRequest.path)
+        assertTrue(recordedRequest.path.orEmpty().startsWith("/v1/forecast?"))
         assertEquals(
             "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,precipitation_hours",
             recordedRequest.requestUrl?.queryParameter("daily")
@@ -101,5 +102,44 @@ class RetrofitRemoteDataSourceTest {
         assertEquals(8.0, forecast.current.temperature2m, 0.1)
         assertEquals(1, forecast.daily?.time?.size)
         assertEquals(12.0, forecast.daily!!.temperature2mMax[0], 0.1)
+    }
+
+    @Test
+    fun getForecast_http404_mapsToNotFoundError() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(404)
+                .setBody("""{"error":"Not Found"}""")
+        )
+
+        val result = safeRemoteCall { remoteDataSource.getForecast(40.7143, -74.006) }
+
+        assertEquals(Result.Error(DataError.Network.NOT_FOUND), result)
+    }
+
+    @Test
+    fun getForecast_http500_mapsToServerError() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(500)
+                .setBody("""{"error":"Internal Server Error"}""")
+        )
+
+        val result = safeRemoteCall { remoteDataSource.getForecast(40.7143, -74.006) }
+
+        assertEquals(Result.Error(DataError.Network.SERVER_ERROR), result)
+    }
+
+    @Test
+    fun getForecast_malformedJson_mapsToSerializationError() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("{ invalid json")
+        )
+
+        val result = safeRemoteCall { remoteDataSource.getForecast(40.7143, -74.006) }
+
+        assertEquals(Result.Error(DataError.Network.SERIALIZATION), result)
     }
 }

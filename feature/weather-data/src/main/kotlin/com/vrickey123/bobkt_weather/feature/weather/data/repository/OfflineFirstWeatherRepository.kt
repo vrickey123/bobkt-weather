@@ -5,7 +5,7 @@ import com.vrickey123.bobkt_weather.core.database.dao.ForecastDao
 import com.vrickey123.bobkt_weather.core.database.dao.OutboxActionDao
 import com.vrickey123.bobkt_weather.core.database.entity.OutboxActionEntity
 import com.vrickey123.bobkt_weather.core.network.client.RemoteDataSource
-import com.vrickey123.bobkt_weather.core.network.util.safeNetworkCall
+import com.vrickey123.bobkt_weather.core.network.util.safeRemoteCall
 import com.vrickey123.bobkt_weather.core.outbox.OutboxDispatcher
 import com.vrickey123.bobkt_weather.core.utils.DataError
 import com.vrickey123.bobkt_weather.core.utils.Result
@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.InternalSerializationApi
 import java.util.UUID
 import javax.inject.Inject
 
@@ -62,10 +61,9 @@ class OfflineFirstWeatherRepository @Inject constructor(
     override fun observeForecast(): Flow<Result<Forecast, DataError.Local>> =
         l1.filterNotNull()
 
-    @OptIn(InternalSerializationApi::class)
     override suspend fun refreshForecast(): Result<Unit, DataError.Network> =
         withContext(Dispatchers.IO) {
-            val response = safeNetworkCall {
+            val response = safeRemoteCall {
                 remoteDataSource.getForecast(
                     DEFAULT_COORDINATES.latitude,
                     DEFAULT_COORDINATES.longitude

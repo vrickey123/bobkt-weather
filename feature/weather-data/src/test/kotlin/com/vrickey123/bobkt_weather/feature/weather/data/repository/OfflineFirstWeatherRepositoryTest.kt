@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.InternalSerializationApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -70,7 +69,6 @@ class OfflineFirstWeatherRepositoryTest {
 
     private val transactionRunner = TransactionRunner { block -> block() }
 
-    @OptIn(InternalSerializationApi::class)
     private val fakeRemote = object : RemoteDataSource {
         override suspend fun getForecast(lat: Double, long: Double): NetworkForecast {
             return NetworkForecast(

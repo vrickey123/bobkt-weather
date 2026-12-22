@@ -13,7 +13,7 @@ An **AI-generated** Android Jetpack Compose Weather app built using **custom cle
 
 ```
 project-root/
-├── app/                      # MainActivity, MainApplication
+├── app/                      # MainActivity, MainApplication, AppNav
 ├── feature/                  # Weather Feature Modules
 │   ├── weather-list/         # WeatherListScreen, WeatherListViewModel, WeatherCodeMapper
 │   ├── weather-data/         # OfflineFirstWeatherRepository, WeatherMapper, DataModule

@@ -7,6 +7,7 @@ import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -39,23 +40,35 @@ class PerformFooActionUseCaseTest {
 
     @Test
     fun comment_withBlankPayload_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException::class.java) {
-            kotlinx.coroutines.runBlocking {
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
                 useCase(itemId = "nyc", kind = FooActionKind.COMMENT, payload = "   ")
             }
         }
+        assertTrue(exception.message.orEmpty().contains("Comment body cannot be blank"))
         assertTrue(recordedActions.isEmpty())
     }
 
     @Test
     fun comment_withExceedingPayload_throwsIllegalArgumentException() {
         val longPayload = "a".repeat(501)
-        assertThrows(IllegalArgumentException::class.java) {
-            kotlinx.coroutines.runBlocking {
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
                 useCase(itemId = "nyc", kind = FooActionKind.COMMENT, payload = longPayload)
             }
         }
+        assertTrue(exception.message.orEmpty().contains("exceeds maximum 500 characters"))
         assertTrue(recordedActions.isEmpty())
+    }
+
+    @Test
+    fun comment_withValidPayload_delegatesToRepository() = runTest {
+        val validComment = "Clear skies expected this afternoon."
+
+        val result = useCase(itemId = "nyc", kind = FooActionKind.COMMENT, payload = validComment)
+
+        assertEquals(Result.Success(Unit), result)
+        assertEquals(listOf(Triple("nyc", FooActionKind.COMMENT, validComment)), recordedActions)
     }
 
     @Test

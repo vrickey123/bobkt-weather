@@ -1,7 +1,6 @@
 package com.vrickey123.bobkt_weather.core.network
 
 import com.vrickey123.bobkt_weather.core.network.model.NetworkForecast
-import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -14,7 +13,6 @@ class NetworkForecastTest {
         coerceInputValues = true
     }
 
-    @OptIn(InternalSerializationApi::class)
     @Test
     fun parseNetworkForecastJson_deserializesCoordinatesCurrentAndHourly() {
         val sampleJson = """
