@@ -54,7 +54,6 @@ fun WeatherListRoute(
         uiState = uiState,
         isOffline = isOffline,
         onRefresh = viewModel::onRefresh,
-        onLikeClick = viewModel::onLikeClicked,
         onSnackbarMessageShown = viewModel::onSnackbarMessageShown,
         modifier = modifier
     )
@@ -65,7 +64,6 @@ fun WeatherListScreen(
     uiState: WeatherUiState,
     isOffline: Boolean = uiState is WeatherUiState.Offline,
     onRefresh: () -> Unit = {},
-    onLikeClick: (String) -> Unit = {},
     onSnackbarMessageShown: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {

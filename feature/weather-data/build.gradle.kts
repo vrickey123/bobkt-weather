@@ -22,7 +22,6 @@ dependencies {
     implementation(projects.core.database)
     implementation(projects.core.network)
     implementation(projects.core.utils)
-    implementation(projects.core.outboxDispatcher)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.datetime)

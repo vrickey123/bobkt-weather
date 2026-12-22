@@ -6,10 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.vrickey123.bobkt_weather.core.network.observer.NetworkObserver
 import com.vrickey123.bobkt_weather.core.ui.error.toStringRes
 import com.vrickey123.bobkt_weather.core.utils.Result
-import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
-import com.vrickey123.bobkt_weather.feature.weather.api.usecase.PerformFooActionUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.RefreshForecastUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,7 +62,6 @@ sealed interface WeatherUiState {
 class WeatherListViewModel @Inject constructor(
     observeForecastUseCase: ObserveForecastUseCase,
     private val refreshForecastUseCase: RefreshForecastUseCase,
-    private val performFooActionUseCase: PerformFooActionUseCase,
     private val networkObserver: NetworkObserver,
 ) : ViewModel() {
 
@@ -144,18 +141,6 @@ class WeatherListViewModel @Inject constructor(
             } finally {
                 // Always reset refreshing state while letting CancellationException propagate
                 _localState.update { it.copy(isRefreshing = false) }
-            }
-        }
-    }
-
-    fun onLikeClicked(itemId: String) {
-        viewModelScope.launch {
-            // Optimistic update executes in <16ms via Repository + Outbox (DD3)
-            when (val result = performFooActionUseCase(itemId = itemId, kind = FooActionKind.LIKE)) {
-                is Result.Success -> Unit
-                is Result.Error -> _localState.update {
-                    it.copy(userMessage = UserMessage(messageResId = result.error.toStringRes()))
-                }
             }
         }
     }

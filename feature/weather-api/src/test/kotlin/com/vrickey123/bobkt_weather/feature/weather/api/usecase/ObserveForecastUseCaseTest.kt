@@ -3,7 +3,6 @@ package com.vrickey123.bobkt_weather.feature.weather.api.usecase
 import com.vrickey123.bobkt_weather.core.utils.DataError
 import com.vrickey123.bobkt_weather.core.utils.Result
 import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
-import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
 import kotlinx.coroutines.flow.Flow
@@ -31,12 +30,6 @@ class ObserveForecastUseCaseTest {
 
         override suspend fun refreshForecast(): Result<Unit, DataError.Network> =
             Result.Success(Unit)
-
-        override suspend fun performAction(
-            itemId: String,
-            kind: FooActionKind,
-            payload: String?
-        ): Result<Unit, DataError.Network> = Result.Success(Unit)
     }
 
     private val useCase = ObserveForecastUseCase(fakeRepository)

@@ -1,19 +1,14 @@
 package com.vrickey123.bobkt_weather.feature.weather.data.repository
 
-import com.vrickey123.bobkt_weather.core.database.TransactionRunner
 import com.vrickey123.bobkt_weather.core.database.dao.ForecastDao
-import com.vrickey123.bobkt_weather.core.database.dao.OutboxActionDao
 import com.vrickey123.bobkt_weather.core.database.entity.ForecastEntity
-import com.vrickey123.bobkt_weather.core.database.entity.OutboxActionEntity
 import com.vrickey123.bobkt_weather.core.network.client.RemoteDataSource
 import com.vrickey123.bobkt_weather.core.network.model.NetworkCurrentWeather
 import com.vrickey123.bobkt_weather.core.network.model.NetworkDailyWeather
 import com.vrickey123.bobkt_weather.core.network.model.NetworkForecast
 import com.vrickey123.bobkt_weather.core.network.model.NetworkHourlyWeather
-import com.vrickey123.bobkt_weather.core.outbox.OutboxDispatcher
 import com.vrickey123.bobkt_weather.core.utils.DataError
 import com.vrickey123.bobkt_weather.core.utils.Result
-import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -39,33 +34,6 @@ class OfflineFirstWeatherRepositoryTest {
             stateByKey.getOrPut(forecast.locationKey) { MutableStateFlow(null) }.value = forecast
         }
     }
-
-    private val fakeOutboxDao = object : OutboxActionDao {
-        val inserted = mutableListOf<OutboxActionEntity>()
-
-        override suspend fun all(): List<OutboxActionEntity> = inserted.toList()
-
-        override suspend fun insert(action: OutboxActionEntity) {
-            inserted.add(action)
-        }
-
-        override suspend fun deleteByOpIds(opIds: List<String>) {
-            inserted.removeAll { it.id in opIds }
-        }
-
-        override suspend fun count(): Int = inserted.size
-    }
-
-    private val fakeOutboxDispatcher = object : OutboxDispatcher {
-        var kickCount: Int = 0
-            private set
-
-        override fun kick() {
-            kickCount++
-        }
-    }
-
-    private val transactionRunner = TransactionRunner { block -> block() }
 
     private val fakeRemote = object : RemoteDataSource {
         override suspend fun getForecast(lat: Double, long: Double): NetworkForecast {
@@ -99,11 +67,8 @@ class OfflineFirstWeatherRepositoryTest {
     }
 
     private val repository = OfflineFirstWeatherRepository(
-        transactionRunner = transactionRunner,
         forecastDao = fakeDao,
-        outboxActionDao = fakeOutboxDao,
-        remoteDataSource = fakeRemote,
-        outboxDispatcher = fakeOutboxDispatcher
+        remoteDataSource = fakeRemote
     )
 
     @Test
@@ -140,17 +105,6 @@ class OfflineFirstWeatherRepositoryTest {
         val result = repository.refreshForecast()
 
         assertTrue(result is Result.Success)
-    }
-
-    @Test
-    fun performAction_insertsOutboxActionAndKicksDispatcher() = runTest {
-        val result = repository.performAction(itemId = "nyc", kind = FooActionKind.LIKE)
-
-        assertEquals(Result.Success(Unit), result)
-        assertEquals(1, fakeOutboxDao.inserted.size)
-        assertEquals("nyc", fakeOutboxDao.inserted[0].itemId)
-        assertEquals("LIKE", fakeOutboxDao.inserted[0].kind)
-        assertEquals(1, fakeOutboxDispatcher.kickCount)
     }
 
     @Test
