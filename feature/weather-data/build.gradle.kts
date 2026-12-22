@@ -24,6 +24,7 @@ dependencies {
     implementation(projects.core.utils)
     implementation(projects.core.outboxDispatcher)
 
+    implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
 
