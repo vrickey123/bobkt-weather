@@ -151,6 +151,23 @@ Below is the isolated token and cost footprint (measured directly from `PLANNER_
 
 ---
 
+## Single Component Focus: Update `bobkt-weather` to `bobkt-compose-agent-skills` (`23e5dec` → `238abbd`) Token Footprint
+
+Below is the isolated token and cost footprint (measured directly from `PLANNER_RESPONSE` entries in the session transcript across `step_index` `0–265`) required to plan, execute, verify, clean up post-upgrade warnings, and commit the upgrade of `bobkt-weather` across all 12 commits in `bobkt-compose-agent-skills` `23e5dec..238abbd` (Kotlin `2.5.0`, KSP `2.3.16`, Hilt `2.61` + `kotlin-metadata-jvm` override, Compose BOM `2026.12.00` + `compileSdk 37.2`, Retrofit `3.0.0`, OkHttp `5.5.1`, Room `2.8.5`, Work `2.12.0`, Coil 3 catalog, Navigation 3 `1.2.2` `AppNav`, `:core:network` Retrofit encapsulation + non-inline `safeRemoteCall`, `InternalSerializationApi` removal, unused `NetworkModels.kt` / `gradle-sync/` / `coil-compose` removal, `OutboxActionEntity` UUID default, `PerformFooActionUseCase` exhaustive `when`, post-upgrade warning cleanups, and `v2.createComposeRule` `androidTest` migration — commits `7d13a7d` and `1ea0f9a`):
+
+| Metric Dimension | Measurement | Description / Notes |
+| :--- | :---: | :--- |
+| **Prompts Required** | **10 prompts** | Core upgrade (`0–221`, 5 prompts: planning `0–128`, `AppNav` Q&A `129–137`, refinement `138–141`, execution & verification `142–217`, commit `218–221`; 48 turns, 166 tool calls) + post-upgrade warning & `v2.createComposeRule` cleanups (`222–265`, 5 prompts; 20 turns, 15 tool calls); **68 planner turns**, **181 tool calls** (`90` `read_file`, `36` `run_command`, `34` `edit_file`, `15` `write_file`, `6` `update_steps`) |
+| **Uncached Input / Context Tokens** | **353,703 tokens** | `301,146` core upgrade (`214,293` planning + `13,472` Q&A + `5,507` refinement + `61,935` execution + `5,939` commit) + `52,557` warning & `v2.createComposeRule` cleanups |
+| **Cached Context Read Tokens** | **14,686,170 tokens** | `8,881,880` core upgrade + `5,804,290` cleanup prefix cache hits across the 68 planner turns (`18,233` → `304,824` context window) |
+| **Output / Code & Reasoning Tokens** | **78,769 tokens** | `67,818` core upgrade (`36,332` planning + `2,063` Q&A + `3,448` refinement + `25,297` execution + `678` commit) + `10,951` warning & `v2.createComposeRule` cleanups |
+| **Incremental Phase Tokens (Uncached In + Out)** | **432,472 tokens** | `353,703` uncached input + `78,769` output *(or `368,964` tokens for core upgrade `0–221` alone; `87,232` tokens for core execution prompt `142–217` alone)* |
+| **Grand Total Tokens (Incl. Cache Reads)** | **15,118,642 tokens** | `15,039,873` total input (`353,703 + 14,686,170`) + `78,769` output |
+| **Estimated USD Cost (Uncached + Output)** | **~$2.2426 USD** | Calculated at baseline rates: `(353.703k × $3.00/M) + (78.769k × $15.00/M)` *(excludes prefix cache-read fees; `~$1.9207 USD` for core upgrade `0–221` alone, `~$0.5653 USD` for execution `142–217` alone, and `~$0.3219 USD` for warning & `v2.createComposeRule` cleanups `222–265`)* |
+| **Verification & Build Status** | **PASSED** | `./gradlew testDebugUnitTest :core:utils:test :feature:weather-api:test :app:assembleDebug :app:assembleRelease connectedDebugAndroidTest` (`57/57` unit tests, `9/9` instrumented tests on `Pixel_10_Pro_API_36`, `0` Kotlin warnings across `main`/`test`/`androidTest`) + `verify_skills.py --gradle` (`168 passed, 0 failed`) + live emulator launch |
+
+---
+
 ## Prompt & Turn Interaction Metrics
 
 The complete skill enhancement, Weather Project scaffolding, and **unit test generation** workflow was executed across **31 user prompts** and **31 main agent turns** (plus 1 sub-agent delegation turn containing ~12 internal tool actions).
