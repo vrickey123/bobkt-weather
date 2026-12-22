@@ -1,7 +1,6 @@
 package com.vrickey123.bobkt_weather.core.network
 
 import com.vrickey123.bobkt_weather.core.network.model.NetworkForecast
-import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -14,7 +13,6 @@ class NetworkForecastTest {
         coerceInputValues = true
     }
 
-    @OptIn(InternalSerializationApi::class)
     @Test
     fun parseNetworkForecastJson_deserializesCoordinatesCurrentAndHourly() {
         val sampleJson = """
@@ -58,13 +56,13 @@ class NetworkForecastTest {
         assertEquals(2, forecast.hourly.time.size)
         assertEquals("2026-11-30T00:00", forecast.hourly.time[0])
         assertEquals(9.4, forecast.hourly.temperature2m[0], 0.1)
-        assertNotNull(forecast.daily)
-        assertEquals(2, forecast.daily!!.time.size)
-        assertEquals("2026-11-30", forecast.daily!!.time[0])
-        assertEquals(12.0, forecast.daily!!.temperature2mMax[0], 0.1)
-        assertEquals(4.0, forecast.daily!!.temperature2mMin[0], 0.1)
-        assertEquals(80, forecast.daily!!.precipitationProbabilityMax[1])
-        assertEquals(6.4, forecast.daily!!.precipitationSum[1], 0.1)
-        assertEquals(4.0, forecast.daily!!.precipitationHours[1], 0.1)
+        val daily = requireNotNull(forecast.daily)
+        assertEquals(2, daily.time.size)
+        assertEquals("2026-11-30", daily.time[0])
+        assertEquals(12.0, daily.temperature2mMax[0], 0.1)
+        assertEquals(4.0, daily.temperature2mMin[0], 0.1)
+        assertEquals(80, daily.precipitationProbabilityMax[1])
+        assertEquals(6.4, daily.precipitationSum[1], 0.1)
+        assertEquals(4.0, daily.precipitationHours[1], 0.1)
     }
 }

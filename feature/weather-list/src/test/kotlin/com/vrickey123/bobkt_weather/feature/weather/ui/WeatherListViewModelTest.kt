@@ -5,11 +5,9 @@ import com.vrickey123.bobkt_weather.core.ui.R
 import com.vrickey123.bobkt_weather.core.utils.DataError
 import com.vrickey123.bobkt_weather.core.utils.Result
 import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
-import com.vrickey123.bobkt_weather.feature.weather.api.model.FooActionKind
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.repository.WeatherRepository
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.ObserveForecastUseCase
-import com.vrickey123.bobkt_weather.feature.weather.api.usecase.PerformFooActionUseCase
 import com.vrickey123.bobkt_weather.feature.weather.api.usecase.RefreshForecastUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -140,29 +138,6 @@ class WeatherListViewModelTest {
         networkObserver.setOnline(true)
         assertFalse(viewModel.isOffline.value)
         assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
-    }
-
-    @Test
-    fun onLikeClicked_delegatesToPerformFooActionUseCase_andMapsErrorViaToStringRes() = runTest {
-        var actionResult: Result<Unit, DataError.Network> = Result.Success(Unit)
-        val fakeRepo = FakeWeatherRepository(
-            observeFlow = flowOf(Result.Success(sampleForecast)),
-            onPerformAction = { actionResult }
-        )
-        val networkObserver = FakeNetworkObserver(initiallyOnline = true)
-        val viewModel = createViewModel(fakeRepo, networkObserver)
-
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.uiState.collect()
-        }
-
-        actionResult = Result.Error(DataError.Network.REQUEST_TIMEOUT)
-        viewModel.onLikeClicked("nyc")
-
-        assertEquals(listOf(Triple("nyc", FooActionKind.LIKE, null)), fakeRepo.performedActions)
-        val liveAfterLike = viewModel.uiState.value as WeatherUiState.Live
-        assertEquals(sampleForecast, liveAfterLike.forecast)
-        assertEquals(R.string.error_timeout, liveAfterLike.snackbarMessage?.messageResId)
     }
 
     @Test
@@ -398,32 +373,19 @@ class WeatherListViewModelTest {
     ): WeatherListViewModel = WeatherListViewModel(
         observeForecastUseCase = ObserveForecastUseCase(repo),
         refreshForecastUseCase = RefreshForecastUseCase(repo),
-        performFooActionUseCase = PerformFooActionUseCase(repo),
         networkObserver = networkObserver
     )
 
     private class FakeWeatherRepository(
         private val observeFlow: Flow<Result<Forecast, DataError.Local>>,
-        private val onRefresh: suspend () -> Result<Unit, DataError.Network> = { Result.Success(Unit) },
-        private val onPerformAction: suspend () -> Result<Unit, DataError.Network> = { Result.Success(Unit) }
+        private val onRefresh: suspend () -> Result<Unit, DataError.Network> = { Result.Success(Unit) }
     ) : WeatherRepository {
-
-        val performedActions = mutableListOf<Triple<String, FooActionKind, String?>>()
 
         override fun observeForecast(): Flow<Result<Forecast, DataError.Local>> =
             observeFlow
 
         override suspend fun refreshForecast(): Result<Unit, DataError.Network> =
             onRefresh()
-
-        override suspend fun performAction(
-            itemId: String,
-            kind: FooActionKind,
-            payload: String?
-        ): Result<Unit, DataError.Network> {
-            performedActions.add(Triple(itemId, kind, payload))
-            return onPerformAction()
-        }
     }
 
     private class FakeNetworkObserver(initiallyOnline: Boolean) : NetworkObserver {

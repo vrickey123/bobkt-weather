@@ -47,6 +47,10 @@ object NetworkHiltModule {
     ): TokenAuthenticator =
         TokenAuthenticator(authTokenManager)
 
+    /**
+     * Exposes the shared [OkHttpClient] in [SingletonComponent]; `:core:network` declares
+     * `api(libs.okhttp)` so Hilt's generated `SingletonC` in `:app` resolves it cleanly.
+     */
     @Provides
     @Singleton
     fun provideOkHttpClient(
@@ -66,7 +70,7 @@ object NetworkHiltModule {
 
     @Provides
     @Singleton
-    fun provideRetrofitRetrofitRemoteDataSource(
+    fun provideRetrofitRemoteDataSource(
         client: OkHttpClient,
     ): RetrofitRemoteDataSource {
         val networkJson = Json {
@@ -75,14 +79,14 @@ object NetworkHiltModule {
         }
 
         val retrofit = Retrofit.Builder()
-            .baseUrl("https://api.open-meteo.com/")
+            .baseUrl("https://api.open-meteo.com/v1/")
             .client(client)
             .addConverterFactory(
                 networkJson.asConverterFactory("application/json".toMediaType()),
             )
             .build()
-        
-        return RetrofitRemoteDataSource(retrofit, networkJson)
+
+        return RetrofitRemoteDataSource(retrofit)
     }
 
     @Provides

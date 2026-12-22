@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.vrickey123.bobkt_weather.core.ui"
-    compileSdk = 35
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         minSdk = 24
@@ -20,6 +24,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(projects.core.designSystem)
     implementation(projects.core.utils)
+    implementation(libs.androidx.annotation)
+    implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)

@@ -1,10 +1,8 @@
 package com.vrickey123.bobkt_weather.core.network.model
 
-import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-@InternalSerializationApi
 @Serializable
 data class NetworkForecast(
     val latitude: Double,
@@ -14,7 +12,6 @@ data class NetworkForecast(
     val daily: NetworkDailyWeather? = null
 )
 
-@InternalSerializationApi
 @Serializable
 data class NetworkCurrentWeather(
     @SerialName("temperature_2m") val temperature2m: Double,
@@ -23,7 +20,6 @@ data class NetworkCurrentWeather(
     val precipitation: Double
 )
 
-@InternalSerializationApi
 @Serializable
 data class NetworkHourlyWeather(
     val time: List<String>,
@@ -33,7 +29,6 @@ data class NetworkHourlyWeather(
     @SerialName("wind_speed_10m") val windSpeed10m: List<Double>
 )
 
-@InternalSerializationApi
 @Serializable
 data class NetworkDailyWeather(
     val time: List<String>,

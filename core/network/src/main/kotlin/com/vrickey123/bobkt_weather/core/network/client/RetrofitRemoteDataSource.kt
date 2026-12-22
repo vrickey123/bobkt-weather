@@ -1,15 +1,16 @@
 package com.vrickey123.bobkt_weather.core.network.client
 
 import com.vrickey123.bobkt_weather.core.network.model.NetworkForecast
-import kotlinx.serialization.InternalSerializationApi
-import kotlinx.serialization.json.Json
 import retrofit2.Retrofit
 import retrofit2.http.GET
 import retrofit2.http.Query
 
-@OptIn(InternalSerializationApi::class)
+/**
+ * Relative paths omit a leading `/` so they resolve against the versioned `baseUrl`
+ * (e.g., `https://api.open-meteo.com/v1/` + `forecast` -> `https://api.open-meteo.com/v1/forecast`).
+ */
 private interface RetrofitApi {
-    @GET("v1/forecast")
+    @GET("forecast")
     suspend fun getForecast(
         @Query("latitude") lat: Double,
         @Query("longitude") long: Double,
@@ -20,12 +21,11 @@ private interface RetrofitApi {
     ): NetworkForecast
 }
 
-@OptIn(InternalSerializationApi::class)
 class RetrofitRemoteDataSource(
     retrofit: Retrofit,
-    private val networkJson: Json
 ) : RemoteDataSource {
     private val api = retrofit.create(RetrofitApi::class.java)
 
-    override suspend fun getForecast(lat: Double, long: Double): NetworkForecast = api.getForecast(lat, long)
+    override suspend fun getForecast(lat: Double, long: Double): NetworkForecast =
+        api.getForecast(lat, long)
 }

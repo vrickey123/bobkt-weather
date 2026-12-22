@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vrickey123.bobkt_weather.core.ui.card.CurrentWeatherCard
 import com.vrickey123.bobkt_weather.core.ui.component.EmptyState
@@ -55,19 +54,16 @@ fun WeatherListRoute(
         uiState = uiState,
         isOffline = isOffline,
         onRefresh = viewModel::onRefresh,
-        onLikeClick = viewModel::onLikeClicked,
         onSnackbarMessageShown = viewModel::onSnackbarMessageShown,
         modifier = modifier
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherListScreen(
     uiState: WeatherUiState,
     isOffline: Boolean = uiState is WeatherUiState.Offline,
     onRefresh: () -> Unit = {},
-    onLikeClick: (String) -> Unit = {},
     onSnackbarMessageShown: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {

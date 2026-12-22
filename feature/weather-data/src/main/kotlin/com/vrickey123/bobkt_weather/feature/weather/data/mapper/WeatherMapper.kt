@@ -6,13 +6,11 @@ import com.vrickey123.bobkt_weather.feature.weather.api.model.CurrentWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.DayWeather
 import com.vrickey123.bobkt_weather.feature.weather.api.model.Forecast
 import com.vrickey123.bobkt_weather.feature.weather.api.model.HourWeather
-import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-@OptIn(InternalSerializationApi::class)
 fun NetworkForecast.toDomain(locationName: String = "New York"): Forecast {
     val hourFormatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US)
     val dayFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -53,7 +51,6 @@ fun NetworkForecast.toDomain(locationName: String = "New York"): Forecast {
     )
 }
 
-@OptIn(InternalSerializationApi::class)
 fun NetworkForecast.toEntity(locationKey: String, locationName: String = "New York"): ForecastEntity {
     val domainModel = this.toDomain(locationName)
     return ForecastEntity(
@@ -63,7 +60,6 @@ fun NetworkForecast.toEntity(locationKey: String, locationName: String = "New Yo
     )
 }
 
-@OptIn(InternalSerializationApi::class)
 fun ForecastEntity.toDomain(): Forecast {
     return Json.decodeFromString<Forecast>(payloadJson)
 }
