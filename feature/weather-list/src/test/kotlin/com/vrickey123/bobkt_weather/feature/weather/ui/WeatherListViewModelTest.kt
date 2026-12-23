@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,6 +109,82 @@ class WeatherListViewModelTest {
         )
 
         refreshGate.complete(Result.Success(Unit))
+        assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
+        assertEquals(2, refreshCalls)
+    }
+
+    @Test
+    fun onRefresh_whileRefreshInFlight_ignoresDuplicateCall() = runTest {
+        var refreshCalls = 0
+        val refreshGate = CompletableDeferred<Result<Unit, DataError.Network>>()
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast)),
+            onRefresh = {
+                refreshCalls++
+                if (refreshCalls >= 2) refreshGate.await() else Result.Success(Unit)
+            }
+        )
+        val viewModel = createViewModel(fakeRepo, FakeNetworkObserver(initiallyOnline = true))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        advanceUntilIdle()
+
+        val before = refreshCalls
+        viewModel.onRefresh()
+        viewModel.onRefresh()
+        runCurrent()
+
+        assertEquals(
+            WeatherUiState.Cached(forecast = sampleForecast, refreshing = true),
+            viewModel.uiState.value
+        )
+        assertEquals(before + 1, refreshCalls)
+
+        refreshGate.complete(Result.Success(Unit))
+        advanceUntilIdle()
+
+        assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
+        assertEquals(before + 1, refreshCalls)
+    }
+
+    @Test
+    fun onRefresh_whileInitialRefreshInFlight_ignoresDuplicateAndAllowsSubsequentRefresh() = runTest {
+        var refreshCalls = 0
+        val initialRefreshGate = CompletableDeferred<Result<Unit, DataError.Network>>()
+        val fakeRepo = FakeWeatherRepository(
+            observeFlow = flowOf(Result.Success(sampleForecast)),
+            onRefresh = {
+                refreshCalls++
+                if (refreshCalls == 1) initialRefreshGate.await() else Result.Success(Unit)
+            }
+        )
+        val viewModel = createViewModel(fakeRepo, FakeNetworkObserver(initiallyOnline = true))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect()
+        }
+        runCurrent()
+
+        // Overlapping manual refresh while .onStart initial refresh is still in flight is ignored
+        viewModel.onRefresh()
+        runCurrent()
+        assertEquals(1, refreshCalls)
+        assertEquals(
+            WeatherUiState.Cached(forecast = sampleForecast, refreshing = true),
+            viewModel.uiState.value
+        )
+
+        initialRefreshGate.complete(Result.Success(Unit))
+        advanceUntilIdle()
+        assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
+        assertEquals(1, refreshCalls)
+
+        // Subsequent refresh proceeds once previous refreshJob has completed
+        viewModel.onRefresh()
+        advanceUntilIdle()
+        assertEquals(2, refreshCalls)
         assertEquals(WeatherUiState.Live(sampleForecast), viewModel.uiState.value)
     }
 

@@ -1,6 +1,7 @@
 package com.vrickey123.bobkt_weather.core.ui.list
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,15 +40,16 @@ fun HourlyWeatherRow(
     hourlyItems: List<HourlyItemUi>,
     modifier: Modifier = Modifier
 ) {
-    LazyRow(modifier = modifier) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+    ) {
         items(
             items = hourlyItems,
             key = { it.id }
         ) { hour ->
             Card(
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .width(100.dp),
+                modifier = Modifier.width(100.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )

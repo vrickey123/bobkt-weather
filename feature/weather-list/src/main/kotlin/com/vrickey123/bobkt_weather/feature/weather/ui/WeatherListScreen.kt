@@ -1,5 +1,6 @@
 package com.vrickey123.bobkt_weather.feature.weather.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -67,7 +69,10 @@ fun WeatherListScreen(
     onSnackbarMessageShown: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val currentOnSnackbarMessageShown by rememberUpdatedState(onSnackbarMessageShown)
+
     val snackbarMessage = when (uiState) {
         is WeatherUiState.Offline -> uiState.snackbarMessage
         is WeatherUiState.Cached -> uiState.snackbarMessage
@@ -79,11 +84,17 @@ fun WeatherListScreen(
     LaunchedEffect(snackbarMessage?.id) {
         if (snackbarMessage != null && messageText != null) {
             snackbarHostState.showSnackbar(messageText)
-            onSnackbarMessageShown(snackbarMessage.id)
+            currentOnSnackbarMessageShown(snackbarMessage.id)
         }
     }
 
     val isRefreshing = (uiState as? WeatherUiState.Cached)?.refreshing == true
+    val forecast = when (uiState) {
+        is WeatherUiState.Live -> uiState.forecast
+        is WeatherUiState.Cached -> uiState.forecast
+        is WeatherUiState.Offline -> uiState.forecast
+        is WeatherUiState.Empty -> null
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -96,19 +107,20 @@ fun WeatherListScreen(
                 onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize()
             ) {
-                when (uiState) {
-                    is WeatherUiState.Offline -> WeatherScrollableContent(forecast = uiState.forecast)
-                    is WeatherUiState.Live -> WeatherScrollableContent(forecast = uiState.forecast)
-                    is WeatherUiState.Cached -> WeatherScrollableContent(forecast = uiState.forecast)
-                    is WeatherUiState.Empty -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState()),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            EmptyState(message = "Pull to refresh for your forecast")
-                        }
+                if (forecast != null) {
+                    WeatherScrollableContent(
+                        forecast = forecast,
+                        scrollState = scrollState
+                    )
+                } else {
+                    // Keep verticalScroll active so pull-to-refresh gesture remains usable on empty state
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyState(message = "Pull to refresh for your forecast")
                     }
                 }
             }
@@ -122,11 +134,15 @@ fun WeatherListScreen(
 }
 
 @Composable
-private fun WeatherScrollableContent(forecast: Forecast, modifier: Modifier = Modifier) {
+private fun WeatherScrollableContent(
+    forecast: Forecast,
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
     ) {
         WeatherContent(forecast = forecast)
     }
