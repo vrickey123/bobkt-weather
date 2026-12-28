@@ -1,16 +1,21 @@
 package com.vrickey123.bobkt_weather.feature.weather.ui
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vrickey123.bobkt_weather.core.design_system.theme.AppTheme
 import com.vrickey123.bobkt_weather.core.ui.R
@@ -214,5 +219,87 @@ class WeatherListScreenComposeTest {
         composeTestRule
             .onNodeWithText("Pull to refresh for your forecast")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun weatherListScreen_stateTransitionsAcrossLiveCachedAndOffline_preserveScrollPosition() {
+        var isOffline by mutableStateOf(false)
+        var uiState by mutableStateOf<WeatherUiState>(
+            WeatherUiState.Live(forecast = sampleForecast)
+        )
+
+        composeTestRule.setContent {
+            AppTheme {
+                WeatherListScreen(
+                    uiState = uiState,
+                    isOffline = isOffline,
+                    modifier = Modifier.height(400.dp)
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("New York").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Daily Forecast").assertIsNotDisplayed()
+
+        // Scroll to bottom so Daily Forecast sits well inside the viewport and top headline is off-screen
+        composeTestRule.onNodeWithText("Daily Forecast").performScrollTo()
+        composeTestRule.onRoot().performTouchInput { swipeUp() }
+        composeTestRule.onNodeWithText("Daily Forecast").assertIsDisplayed()
+        composeTestRule.onNodeWithText("New York").assertIsNotDisplayed()
+
+        // Transition Live -> Cached(refreshing = true) -> Live -> Offline -> Live without resetting scroll
+        uiState = WeatherUiState.Cached(forecast = sampleForecast, refreshing = true)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Daily Forecast").assertIsDisplayed()
+        composeTestRule.onNodeWithText("New York").assertIsNotDisplayed()
+
+        uiState = WeatherUiState.Live(forecast = sampleForecast)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Daily Forecast").assertIsDisplayed()
+        composeTestRule.onNodeWithText("New York").assertIsNotDisplayed()
+
+        isOffline = true
+        uiState = WeatherUiState.Offline(forecast = sampleForecast)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Daily Forecast").assertIsDisplayed()
+        composeTestRule.onNodeWithText("New York").assertIsNotDisplayed()
+
+        isOffline = false
+        uiState = WeatherUiState.Live(forecast = sampleForecast)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Daily Forecast").assertIsDisplayed()
+        composeTestRule.onNodeWithText("New York").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun weatherListScreen_updatedSnackbarCallback_isInvokedWhenSnackbarDismisses() {
+        val firstCallbackIds = mutableListOf<Long>()
+        val secondCallbackIds = mutableListOf<Long>()
+        var currentCallback by mutableStateOf<(Long) -> Unit>({ firstCallbackIds.add(it) })
+        val message = UserMessage(id = 202L, messageResId = R.string.error_server)
+
+        composeTestRule.setContent {
+            AppTheme {
+                WeatherListScreen(
+                    uiState = WeatherUiState.Live(
+                        forecast = sampleForecast,
+                        snackbarMessage = message
+                    ),
+                    onSnackbarMessageShown = currentCallback
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Weather service is temporarily unavailable.").assertIsDisplayed()
+
+        // Swap callback while snackbar is still displayed; rememberUpdatedState must dispatch to latest
+        currentCallback = { secondCallbackIds.add(it) }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.mainClock.advanceTimeBy(5_000)
+        composeTestRule.waitForIdle()
+
+        assertEquals(emptyList<Long>(), firstCallbackIds)
+        assertEquals(listOf(202L), secondCallbackIds)
     }
 }

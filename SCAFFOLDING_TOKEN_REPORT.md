@@ -237,5 +237,5 @@ python3 agents/skills/bobkt-compose-agent-skills/arch-testing-strategies/scripts
 ./gradlew test
 ```
 
-- **Passed Assertions**: `21` module dependency, namespace convention, and ViewModel `UiState` test coverage checks.
-- **Unit Test Suite**: `./gradlew test` passed cleanly in `0.7s` across all 10 modules (`0` failures).
+- **Passed Assertions**: `168` passed assertions across `23` active skill modules (`0` failed, `0` warnings) in `1.252s`.
+- **Unit Test Suite**: `./gradlew test` passed cleanly in `59s` across all modules (`202 actionable tasks: 202 executed`, `0` failures).
