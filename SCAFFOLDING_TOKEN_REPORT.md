@@ -9,7 +9,9 @@
 
 By leveraging the template-driven `scaffold_feature.py` engine and `bobkt` modular architecture skills, the entire **Weather** multi-module feature (comprising `:feature:weather-api`, `:feature:weather-data`, `:feature:weather-list`, `:core:network`, `:core:database`, `:core:ui`, `:core:designsystem`, `:core:utils`, `:core:outbox-dispatcher`, and `:app`) and its **10-module unit test suite** was scaffolded, wired, and verified with **~75% lower token consumption**, **~77.0% financial cost savings**, and **31 prompt turns** compared to unconstrained autonomous LLM generation.
 
-### Key Metrics Overview
+The **Key Metrics Overview** table below reflects that **initial scaffolding and unit test session**. Subsequent feature additions, skill upgrades, and test expansions are tracked individually in the sections below and summarized under **Cumulative Post-Scaffolding Highlights**.
+
+### Key Metrics Overview (Initial Scaffolding Session)
 
 | Metric Category | Complete Session Measurement | Unconstrained LLM Estimate (Baseline) | Efficiency Factor / Savings |
 | :--- | :---: | :---: | :---: |
@@ -20,6 +22,18 @@ By leveraging the template-driven `scaffold_feature.py` engine and `bobkt` modul
 | **Ingested Context Tokens** *(Logs, Reads, Diffs)* | **~224,000 tokens** | **~900,000 – 1,600,000 tokens** | **~75% Token Savings** |
 | **Gradle Builds & Test Runs Executed** | **21 builds / test passes** | **60 – 90 test iterations** | **~80% fewer build iterations** |
 | **Scaffolded File Count** | **48 files** *(13 test classes)* | **48 files** | **100% Structural Consistency** |
+
+### Cumulative Post-Scaffolding Highlights
+
+| Follow-Up Work | Prompts | Incremental Tokens (Uncached In + Out) | Estimated Cost (USD) | Status |
+| :--- | :---: | :---: | :---: | :---: |
+| **Pull-to-Refresh & `WeatherUiState` Refactoring** | 1 | 122,297 | ~$0.7797 | PASSED |
+| **`AppThemeComposeTest.kt`** | 2 | 117,609 | ~$0.4799 | PASSED |
+| **Daily Forecast Feature** | 4 | 251,320 | ~$1.2352 | PASSED |
+| **Weather Icons Feature** | 2 | 65,653 | ~$0.3989 | PASSED |
+| **`bobkt-compose-agent-skills` Upgrade (`23e5dec` → `238abbd`)** | 10 | 432,472 | ~$2.2426 | PASSED |
+| **Total (5 Transcript-Measured Follow-Ups)** | **19** | **989,351** | **~$5.1363** | — |
+| **`RetryInterceptor` Sync (`56b4652`)** *(latest)* | 2 *(plan + apply)* | *Not yet measured from transcript* | — | PASSED (`:core:network` 13/13, `:app:compileDebugKotlin`) |
 
 ---
 
